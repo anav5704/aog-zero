@@ -1,0 +1,39 @@
+# dependencies
+/venv
+/.env
+/.env.*
+
+# python cache
+/__pycache__
+*.py[cod]
+
+# fastapi / uvicorn
+*.log
+
+# testing
+/.pytest_cache
+/.coverage
+/htmlcov
+
+# type checkers / linters
+/.mypy_cache
+/.pyright
+/.ruff_cache
+
+# build artifacts
+/build
+/dist
+/*.egg-info
+
+# editor
+/.vscode
+/.idea
+
+# os
+.DS_Store
+Thumbs.db
+
+# secrets
+/secrets
+*.pem
+*.key
