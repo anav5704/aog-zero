@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -137,32 +139,92 @@ export default function LogsPage() {
   );
   const avgFlightHours = totalLogs > 0 ? totalFlightHours / totalLogs : 0;
 
+  // Export to Excel
+  const exportToExcel = () => {
+    // Prepare log data
+    const logData = sortedLogs.map((log) => ({
+      "Log ID": `LOG-${String(log.id).padStart(5, "0")}`,
+      "Date Logged": log.date_logged ? formatDate(log.date_logged) : "—",
+      "Flight Hours": log.flight_hours?.toFixed(1) || "—",
+    }));
+
+    // Prepare summary data
+    const summaryData = [
+      { Metric: "Total Logs", Value: totalLogs },
+      { Metric: "Total Flight Hours", Value: totalFlightHours.toFixed(1) },
+      { Metric: "Average Hours/Log", Value: avgFlightHours.toFixed(1) },
+      { Metric: "Aircraft ID", Value: aircraftId },
+      { Metric: "Model", Value: data?.model || "—" },
+    ];
+
+    // Create workbook with two sheets
+    const wb = XLSX.utils.book_new();
+    
+    const logsSheet = XLSX.utils.json_to_sheet(logData);
+    XLSX.utils.book_append_sheet(wb, logsSheet, "Flight Logs");
+    
+    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(wb, summarySheet, "Summary");
+
+    // Download file
+    XLSX.writeFile(wb, `flight_logs_aircraft_${aircraftId}.xlsx`);
+    toast.success("Logs exported to Excel successfully!");
+  };
+
   return (
     <div>
-      <h1 style={{ marginTop: 0, marginBottom: 4 }}>Flight Logs</h1>
-      {!loading && data && (
-        <p style={{ margin: 0, marginBottom: 4, fontSize: 14, opacity: 0.8 }}>
-          <strong>{totalLogs}</strong> logs · <strong>{totalFlightHours.toFixed(1)}</strong> total hrs · <strong>{avgFlightHours.toFixed(1)}</strong> avg hrs
-        </p>
-      )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+        <h1 style={{ margin: 0 }}>Flight Logs</h1>
+        {!loading && data && sortedLogs.length > 0 && (
+          <button
+            onClick={exportToExcel}
+            className="btn"
+            style={{ padding: "8px 16px", borderRadius: 6 }}
+          >
+            Export to Excel
+          </button>
+        )}
+      </div>
+
       {data?.model && (
-        <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
+        <p style={{ margin: 0, marginBottom: 16, opacity: 0.7 }}>
           Model: {data.model}
         </p>
+      )}
+
+      {/* Stats Cards */}
+      {!loading && data && (
+        <section className="stats-grid" style={{ marginBottom: 24 }}>
+          <div className="card" style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
+              Total Logs
+            </div>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{totalLogs}</div>
+          </div>
+          <div className="card" style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
+              Total Flight Hours
+            </div>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>
+              {totalFlightHours.toFixed(1)}
+            </div>
+          </div>
+          <div className="card" style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
+              Avg Hours/Log
+            </div>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>
+              {avgFlightHours.toFixed(1)}
+            </div>
+          </div>
+        </section>
       )}
 
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>
-            Flight Log History (Aircraft ID: {aircraftId})
+            Flight Log History
           </div>
-          <button
-            onClick={() => fetchLogs()}
-            className="btn outline"
-            style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 6 }}
-          >
-            Refresh
-          </button>
         </div>
       </section>
 

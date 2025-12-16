@@ -122,13 +122,6 @@ export default function SensorsPage() {
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>APU Sensor Overview</div>
-          <button
-            onClick={() => fetchSensorData()}
-            className="btn outline"
-            style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 6 }}
-          >
-            Refresh
-          </button>
         </div>
       </section>
 

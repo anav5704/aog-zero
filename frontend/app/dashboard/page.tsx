@@ -104,12 +104,6 @@ export default function DashboardPage() {
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
-          <button
-            onClick={() => fetchAircrafts()}
-            style={{ marginLeft: "auto", padding: "6px 10px", borderRadius: 6 }}
-          >
-            Refresh
-          </button>
         </div>
       </section>
 
