@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../app/globals.css";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import { AuthKitProvider } from '@workos-inc/authkit-nextjs/components';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,11 +30,14 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+       <AuthKitProvider>
         <Navbar />
         <div className="app-container">
           <Sidebar />
           <main className="content">{children}</main>
-        </div>
+        </div> 
+        </AuthKitProvider> 
+
       </body>
     </html>
   );

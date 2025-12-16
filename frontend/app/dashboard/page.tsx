@@ -2,16 +2,20 @@
 
 import { useEffect, useState } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 export default function DashboardPage() {
+  // AuthKit: if not signed in, it will redirect to hosted UI automatically
+  const { user, loading: authLoading } = useAuth({ ensureSignedIn: true });
+
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // derive API URL from env or use localhost fallback
   const base =
-    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "") : "") ||
-    "http://localhost:8000";
+    (process.env.NEXT_PUBLIC_API_URL
+      ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "")
+      : "") || "http://localhost:8000";
 
   async function fetchAircrafts() {
     setLoading(true);
@@ -24,19 +28,19 @@ export default function DashboardPage() {
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) continue;
         const data = await res.json();
-        // expected an array or object with aircrafts field
-        const list: Aircraft[] = Array.isArray(data) ? data : data.aircrafts ?? data.data ?? [];
+        const list: Aircraft[] = Array.isArray(data)
+          ? data
+          : data.aircrafts ?? data.data ?? [];
         if (list.length) {
           setAircrafts(list);
           setLoading(false);
           return;
         }
-      } catch (err) {
+      } catch {
         // try next URL
       }
     }
 
-    // fallback sample data if backend not available
     setAircrafts([
       {
         id: 1,
@@ -67,18 +71,34 @@ export default function DashboardPage() {
         },
       },
     ]);
+
     setError("Unable to reach backend – showing sample data.");
     setLoading(false);
   }
 
+  // Only fetch once auth is resolved + user exists
   useEffect(() => {
-    fetchAircrafts();
+    if (!authLoading && user) {
+      fetchAircrafts();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, user]);
+
+  // Auth loading screen (before redirect / before user is ready)
+  if (authLoading) {
+    return <div className="card">Signing you in…</div>;
+  }
 
   return (
     <div>
-      <h1 style={{ marginTop: 0 }}>Dashboard</h1>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <h1 style={{ marginTop: 0 }}>Dashboard</h1>
+        <div style={{ marginLeft: "auto", fontSize: 14, opacity: 0.85 }}>
+          Welcome back{user?.firstName ? `, ${user.firstName}` : ""}
+          {" · "}
+          <a href="/logout">Logout</a>
+        </div>
+      </div>
 
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
