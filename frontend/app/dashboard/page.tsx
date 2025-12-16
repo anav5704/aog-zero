@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
-import Chart from "../../components/Chart";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 export default function DashboardPage() {
@@ -93,7 +92,7 @@ export default function DashboardPage() {
   return (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <h1 style={{ marginTop: 0 }}>Dashboard</h1>
+        <h1 style={{ marginTop: 0, fontSize: 48, fontWeight: 800 }}>Dashboard</h1>
       </div>
 
       <section style={{ marginBottom: 18 }}>
@@ -122,7 +121,10 @@ export default function DashboardPage() {
         ))}
       </section>
 
-     
+      <section className="card">
+        <h3>Activity</h3>
+        <div className="chart">[Chart placeholder]</div>
+      </section>
     </div>
   );
 }
