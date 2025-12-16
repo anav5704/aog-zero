@@ -1,0 +1,45 @@
+trigger:
+    branches:
+        include:
+            - main
+
+variables:
+    ACR_NAME: myacr
+    ACR_LOGIN_SERVER: hackathonrregistry.azurecr.io
+    TAG: $(Build.BuildId)
+
+stages:
+    - stage: BuildAndPush
+      displayName: Build and Push Docker Images
+      jobs:
+          - job: BuildImages
+            displayName: Build Frontend & Backend
+            pool:
+                vmImage: ubuntu-latest
+
+            steps:
+                - checkout: self
+
+                # ---------- FRONTEND ----------
+                - task: Docker@2
+                  displayName: Build & Push Frontend Image
+                  inputs:
+                      command: buildAndPush
+                      repository: frontend
+                      dockerfile: frontend/Dockerfile
+                      containerRegistry: hackathon-acr
+                      tags: |
+                          $(TAG)
+                          latest
+
+                # ---------- BACKEND ----------
+                - task: Docker@2
+                  displayName: Build & Push Backend Image
+                  inputs:
+                      command: buildAndPush
+                      repository: backend
+                      dockerfile: backend/Dockerfile
+                      containerRegistry: hackathon-acr
+                      tags: |
+                          $(TAG)
+                          latest
