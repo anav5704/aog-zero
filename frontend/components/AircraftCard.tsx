@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import Link from "next/link";
 
 export type Flight = {
   flight_number?: string;
@@ -28,13 +28,12 @@ export default function AircraftCard({ aircraft }: { aircraft: Aircraft }) {
     <div className="card aircraft-card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>
-            {aircraft.model ?? "Unknown model"}
-          </div>
+          <div style={{ fontSize: 12, opacity: 0.8 }}>Aircraft ID</div>
           <div style={{ fontSize: 18, fontWeight: 700 }}>
             {aircraft.tail_number ?? `ID: ${aircraft.id}`}
           </div>
         </div>
+
         <div style={{ textAlign: "right" }}>
           <div style={{ fontSize: 12, opacity: 0.7 }}>Health</div>
           <div style={{ fontWeight: 700, fontSize: 18 }}>{health}%</div>
@@ -48,22 +47,13 @@ export default function AircraftCard({ aircraft }: { aircraft: Aircraft }) {
         />
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>Last Flight</div>
-        {aircraft.last_flight ? (
-          <div style={{ fontSize: 14 }}>
-            <div>
-              <strong>{aircraft.last_flight.flight_number ?? "—"}</strong>{" "}
-              {aircraft.last_flight.origin ?? "?"} → {aircraft.last_flight.destination ?? "?"}
-            </div>
-            <div style={{ fontSize: 12, opacity: 0.8 }}>
-              {aircraft.last_flight.departure_time ?? "—"} → {aircraft.last_flight.arrival_time ?? "—"}{" "}
-              {aircraft.last_flight.duration_minutes ? `• ${aircraft.last_flight.duration_minutes}m` : ""}
-            </div>
-          </div>
-        ) : (
-          <div style={{ fontSize: 14, opacity: 0.8 }}>No recent flights</div>
-        )}
+      <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+        <Link href={`/dashboard/${aircraft.id}/logs`} className="btn">
+          View Logs
+        </Link>
+        <Link href={`/dashboard/${aircraft.id}/sensors`} className="btn outline">
+          View Sensors
+        </Link>
       </div>
     </div>
   );
