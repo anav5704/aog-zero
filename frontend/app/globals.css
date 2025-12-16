@@ -164,3 +164,28 @@ nav.navbar {
   transition: width 400ms ease;
   background: var(--red);
 }
+
+/* Buttons for aircraft actions */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.btn.outline {
+  background: transparent;
+  border-style: dashed;
+}
