@@ -1,6 +1,26 @@
-export default async function Home() {
-  const res = await fetch("http://localhost:8000");
-  const data = await res.json();
+"use client";
 
-  return <h1>{data.message}</h1>;
+import { useState, useEffect } from "react";
+
+export default function Home() {
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const fetchMessage = async () => {
+      try {
+        const res = await fetch("http://localhost:8000");
+        if (!res.ok) {
+          console.error("Failed to fetch message:", res.statusText);
+          return;
+        }
+        const data = await res.json();
+        setMessage(data.message);
+      } catch (err) {
+        console.error("Error fetching message:", err);
+      }
+    };
+    fetchMessage();
+  }, []);
+
+  return <h1>{message}</h1>;
 }
