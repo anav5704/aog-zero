@@ -1,7 +1,5 @@
-import { redirect } from "next/navigation";
-import { handleCallback } from "@workos-inc/authkit-nextjs";
+import { handleAuth } from '@workos-inc/authkit-nextjs';
 
-export async function GET(request: Request) {
-  await handleCallback(request);
-  redirect("/dashboard");
-}
+// Redirect the user to `/` after successful sign in
+// The redirect can be customized: `handleAuth({ returnPathname: '/foo' })`
+export const GET = handleAuth();
