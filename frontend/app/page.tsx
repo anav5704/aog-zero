@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getUser } from "@workos-inc/authkit-nextjs";
+import { withAuth } from "@workos-inc/authkit-nextjs";
 
 export default async function Home() {
-  const user = await getUser();
+  const { user } = await withAuth({ ensureSignedIn: true });
 
   if (user) {
     redirect("/dashboard");
@@ -20,6 +20,8 @@ export default async function Home() {
         padding: "24px",
       }}
     >
+      {/*@ts-expect-error: testing auth*/}
+      <p>Welcome back{user.firstName && `, ${user.firstName}`}</p>
       <div
         style={{
           maxWidth: 520,
@@ -32,13 +34,22 @@ export default async function Home() {
           backdropFilter: "blur(6px)",
         }}
       >
-        <p style={{ fontSize: 14, letterSpacing: 0.5, opacity: 0.85, marginBottom: 8 }}>
+        <p
+          style={{
+            fontSize: 14,
+            letterSpacing: 0.5,
+            opacity: 0.85,
+            marginBottom: 8,
+          }}
+        >
           Flight Ops Control
         </p>
-        <h1 style={{ margin: "0 0 12px", fontSize: 32, fontWeight: 700 }}>Sign in to continue</h1>
+        <h1 style={{ margin: "0 0 12px", fontSize: 32, fontWeight: 700 }}>
+          Sign in to continue
+        </h1>
         <p style={{ margin: "0 0 24px", lineHeight: 1.6, opacity: 0.8 }}>
-          Access the dashboard to review aircraft health, recent flights, and live activity. We use WorkOS AuthKit for
-          secure authentication.
+          Access the dashboard to review aircraft health, recent flights, and
+          live activity. We use WorkOS AuthKit for secure authentication.
         </p>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <Link
@@ -59,7 +70,8 @@ export default async function Home() {
             Continue with WorkOS
           </Link>
           <div style={{ fontSize: 13, opacity: 0.75 }}>
-            Redirects to your SSO provider. Already signed in? You will be taken straight to your dashboard.
+            Redirects to your SSO provider. Already signed in? You will be taken
+            straight to your dashboard.
           </div>
         </div>
       </div>
