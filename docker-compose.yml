@@ -1,0 +1,63 @@
+version: "3.8"
+
+# Docker Compose to run the Next.js frontend, FastAPI backend, and PostgreSQL DB
+# Usage:
+#   docker compose up --build
+# The backend will wait for the DB to be available before starting (entrypoint in backend image).
+
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      # Make sure the backend connects to the postgres service by service name `db`
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/postgres"
+    ports:
+      - "8000:8000"
+    # For development you can uncomment the following to mount local code:
+    # volumes:
+    #   - ./backend:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Inject the backend URL at build time so client-side code gets the correct API URL
+        NEXT_PUBLIC_API_URL: "http://backend:8000"
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      # Also set it at runtime for server-side behavior
+      NEXT_PUBLIC_API_URL: "http://backend:8000"
+    ports:
+      - "3000:3000"
+    # For development you can uncomment the following to mount local code:
+    # volumes:
+    #   - ./frontend:/app
+
+volumes:
+  db_data:
