@@ -50,7 +50,7 @@ def aircraft_to_dict(a: Aircraft, session) -> dict:
     if last_log:
         # health heuristic: less flight hours -> higher health
         hours = last_log.flight_hours or 0.0
-        health = max(30, int(100 - min(70, hours / 10)))  # clamp
+        health = max(30, int(100 - min(20, hours / 10)))  # clamp
         last_flight = {
             "flight_number": f"LOG{last_log.id}",
             "origin": None,

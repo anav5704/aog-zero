@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
+import Chart from "../../components/Chart";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 export default function DashboardPage() {
@@ -126,10 +127,7 @@ export default function DashboardPage() {
         ))}
       </section>
 
-      <section className="card">
-        <h3>Activity</h3>
-        <div className="chart">[Chart placeholder]</div>
-      </section>
+     
     </div>
   );
 }
