@@ -9,6 +9,7 @@ export default function Sidebar() {
       <nav style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <Link href="/dashboard">Dashboard</Link>
         <Link href="/">Home</Link>
+        <Link href="/aircrafts">Aircrafts</Link>
       </nav>
     </aside>
   );
