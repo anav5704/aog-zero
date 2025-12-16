@@ -1,10 +1,11 @@
 import os
 import sys
+import random
+from datetime import datetime, timedelta
+
 # ensure backend (project root) is on sys.path so "import models" works when running this script directly
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-import random
-from datetime import datetime, timedelta
 from models.database import (
     get_session, init_db, Company, Aircraft, AircraftPart,
     PartSensor, SensorReading, SensorType, AircraftLog
@@ -12,250 +13,38 @@ from models.database import (
 from config import Config
 
 def generate_sensor_value(sensor_type, is_normal=True):
-    """Generate realistic sensor values based on sensor type"""
-    
-    ranges = {
-        SensorType.OIL_TEMPERATURE: {
-            'normal': (80, 120),
-            'anomaly': [(0, 50), (140, 180)]
-        },
-        SensorType.COMBUSTION_TEMPERATURE: {
-            'normal': (350, 550),
-            'anomaly': [(0, 200), (600, 800)]
-        },
-        SensorType.AMBIENT_TEMPERATURE: {
-            'normal': (15, 35),
-            'anomaly': [(-10, 5), (45, 60)]
-        },
-        SensorType.PRESSURE: {
-            'normal': (50, 90),
-            'anomaly': [(0, 30), (95, 120)]
-        },
-        SensorType.RPM: {
-            'normal': (10000, 25000),
-            'anomaly': [(0, 5000), (28000, 35000)]
-        },
-        SensorType.VIBRATION: {
-            'normal': (0, 5),
-            'anomaly': [(8, 15)]
-        }
-    }
-    
-    sensor_range = ranges.get(sensor_type)
-    
-    if is_normal:
-        min_val, max_val = sensor_range['normal']
-        return round(random.uniform(min_val, max_val), 2)
-    else:
-        anomaly_ranges = sensor_range['anomaly']
-        selected_range = random.choice(anomaly_ranges)
-        min_val, max_val = selected_range
-        return round(random.uniform(min_val, max_val), 2)
-
-def seed_complete_database(num_companies=10, days_of_readings=30, readings_per_day=1440, anomaly_percentage=5):
     """
-    Seed the entire database with complete data
-    
-    Args:
-        num_companies: Number of companies to create
-        days_of_readings: Number of days of sensor readings history
-        readings_per_day: Number of readings per sensor per day
-        anomaly_percentage: Percentage of readings that should be anomalies
+    Return a realistic float value for a given sensor_type.
+    Handles common sensor type names (case-insensitive):
+      - temperature -> degrees C (10..90)
+      - pressure -> bar/kPa (0.5..8)
+      - rpm -> rotations per minute (1000..6000)
+      - vibration -> g or mm/s (0..5)
+      - fuel -> percent (0..100)
+      - default -> 0..100
     """
-    
-    engine = init_db(Config.DATABASE_URL)
-    session = get_session(engine)
-    
-    # Sample data pools
-    company_names = [
-        "Pacific Airlines", "SkyHigh Aviation", "Global Air Services",
-        "AeroTech Solutions", "Continental Flight Systems", "Eastern Airways",
-        "Western Air Transport", "Northern Aviation Group", "Southern Skies Inc",
-        "TransWorld Airlines"
-    ]
-    
-    aircraft_models = [
-        "Boeing 737-800", "Airbus A320", "Boeing 777-300ER", "Airbus A350",
-        "Boeing 787-9", "Airbus A380", "Boeing 747-8", "Embraer E190",
-        "Bombardier CRJ900", "ATR 72-600"
-    ]
-    
-    try:
-        print("=" * 70)
-        print("SEEDING ENTIRE DATABASE")
-        print("=" * 70)
-        print(f"\nConfiguration:")
-        print(f"  Companies: {num_companies}")
-        print(f"  Days of sensor history: {days_of_readings}")
-        print(f"  Readings per sensor per day: {readings_per_day}")
-        print(f"  Anomaly rate: {anomaly_percentage}%")
-        print("-" * 70)
-        
-        all_companies = []
-        all_aircraft = []
-        all_parts = []
-        all_sensors = []
-        total_readings = 0
-        total_logs = 0
-        
-        # Create companies with aircraft, parts, sensors, readings, and logs
-        for i in range(num_companies):
-            print(f"\n[{i+1}/{num_companies}] Creating company: {company_names[i]}")
-            
-            # Create company
-            company = Company(
-                company_name=company_names[i],
-                aircraft_id=f"FLEET-{1000 + i}"
-            )
-            session.add(company)
-            session.flush()  # Get the company ID
-            all_companies.append(company)
-            
-            # Create 1 aircraft per company
-            aircraft = Aircraft(
-                company_id=company.id,
-                model=aircraft_models[i],
-                ac_number=f"N{10000 + i}{chr(65 + i)}"
-            )
-            session.add(aircraft)
-            session.flush()
-            all_aircraft.append(aircraft)
-            print(f"  ✓ Aircraft: {aircraft.ac_number} ({aircraft.model})")
-            
-            # Create 1 APU part per aircraft
-            apu = AircraftPart(
-                ac_id=aircraft.id,
-                serial_number=f"APU-SN-{1000 + i}"
-            )
-            session.add(apu)
-            session.flush()
-            all_parts.append(apu)
-            print(f"  ✓ APU: {apu.serial_number}")
-            
-            # Create all 6 sensor types for this APU
-            sensors_for_apu = []
-            for sensor_type in SensorType:
-                sensor = PartSensor(
-                    part=apu,
-                    sensor_type=sensor_type
-                )
-                session.add(sensor)
-                sensors_for_apu.append(sensor)
-                all_sensors.append(sensor)
-            
-            session.flush()
-            print(f"  ✓ Created {len(sensors_for_apu)} sensors")
-            
-            # Create sensor readings for each sensor
-            end_time = datetime.utcnow()
-            start_time = end_time - timedelta(days=days_of_readings)
-            total_sensor_readings = readings_per_day * days_of_readings
-            
-            readings_count = 0
-            for sensor in sensors_for_apu:
-                readings = []
-                for j in range(total_sensor_readings):
-                    time_increment = (end_time - start_time) / total_sensor_readings
-                    timestamp = start_time + (time_increment * j)
-                    
-                    is_anomaly = random.randint(1, 100) <= anomaly_percentage
-                    value = generate_sensor_value(sensor.sensor_type, is_normal=not is_anomaly)
-                    
-                    reading = SensorReading(
-                        sensor_id=sensor.id,
-                        value=value,
-                        timestamp=timestamp
-                    )
-                    readings.append(reading)
-                    
-                    # Batch insert every 5000 readings
-                    if len(readings) >= 5000:
-                        session.bulk_save_objects(readings)
-                        session.commit()
-                        readings_count += len(readings)
-                        readings = []
-                
-                # Insert remaining readings
-                if readings:
-                    session.bulk_save_objects(readings)
-                    session.commit()
-                    readings_count += len(readings)
-            
-            total_readings += readings_count
-            print(f"  ✓ Generated {readings_count:,} sensor readings")
-            
-            # Create 3-5 aircraft logs per aircraft
-            num_logs = random.randint(3, 5)
-            for j in range(num_logs):
-                log_date = datetime.utcnow() - timedelta(days=random.randint(1, days_of_readings))
-                log = AircraftLog(
-                    aircraft_id=aircraft.id,
-                    flight_hours=round(random.uniform(50, 500), 1),
-                    date_logged=log_date
-                )
-                session.add(log)
-                total_logs += 1
-            
-            session.commit()
-            print(f"  ✓ Created {num_logs} aircraft logs")
-        
-        # Final commit
-        session.commit()
-        
-        # Print summary
-        print("\n" + "=" * 70)
-        print("✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!")
-        print("=" * 70)
-        print(f"\n📊 Summary:")
-        print(f"  Companies created: {len(all_companies)}")
-        print(f"  Aircraft created: {len(all_aircraft)}")
-        print(f"  APU parts created: {len(all_parts)}")
-        print(f"  Sensors created: {len(all_sensors)}")
-        print(f"  Sensor readings created: {total_readings:,}")
-        print(f"  Aircraft logs created: {total_logs}")
-        print(f"\n  Total records: {len(all_companies) + len(all_aircraft) + len(all_parts) + len(all_sensors) + total_readings + total_logs:,}")
-        
-        # Show sample data
-        print("\n" + "=" * 70)
-        print("📋 SAMPLE DATA:")
-        print("=" * 70)
-        
-        for i, company in enumerate(all_companies[:3]):  # Show first 3
-            aircraft = session.query(Aircraft).filter_by(company_id=company.id).first()
-            parts = session.query(AircraftPart).filter_by(ac_id=aircraft.id).count()
-            sensors = session.query(PartSensor).join(AircraftPart).filter(
-                AircraftPart.ac_id == aircraft.id
-            ).count()
-            readings = session.query(SensorReading).join(PartSensor).join(AircraftPart).filter(
-                AircraftPart.ac_id == aircraft.id
-            ).count()
-            logs = session.query(AircraftLog).filter_by(aircraft_id=aircraft.id).count()
-            
-            print(f"\n{i+1}. {company.company_name} (Fleet: {company.aircraft_id})")
-            print(f"   └─ Aircraft: {aircraft.ac_number} - {aircraft.model}")
-            print(f"      └─ APU Parts: {parts}")
-            print(f"         └─ Sensors: {sensors}")
-            print(f"            └─ Readings: {readings:,}")
-            print(f"      └─ Flight Logs: {logs}")
-        
-        if len(all_companies) > 3:
-            print(f"\n   ... and {len(all_companies) - 3} more companies")
-        
-        print("\n" + "=" * 70)
-        
-    except Exception as e:
-        session.rollback()
-        print(f"\n❌ Error during seeding: {e}")
-        import traceback
-        traceback.print_exc()
-        raise
-    finally:
-        session.close()
+    name = (sensor_type.name if hasattr(sensor_type, "name") else str(sensor_type)).upper()
+    jitter = lambda base, span: round(base + random.uniform(-span, span), 2)
 
-def seed_compact_database(num_companies=10):
+    if "TEMP" in name or "TEMPERATURE" in name or "C" in name and "TEMP" in name:
+        return jitter(65 if is_normal else 85, 5)  # operating temp
+    if "PRESS" in name or "BAR" in name:
+        return jitter(5.0 if is_normal else 7.0, 0.4)
+    if "RPM" in name:
+        return jitter(2500 if is_normal else 4500, 300)
+    if "VIB" in name or "VIBRATION" in name:
+        return jitter(0.8 if is_normal else 3.0, 0.5)
+    if "FUEL" in name:
+        return round(random.uniform(15, 100) if is_normal else random.uniform(0, 15), 1)
+    # fallback
+    return round(random.uniform(0, 100), 2)
+
+
+def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, include_readings: bool = False):
     """
     Quickly seed the database with num_companies companies and one aircraft each.
-    This creates minimal data (no bulk sensor readings) so it runs fast locally.
+    If include_readings is True, generate readings_per_sensor readings per sensor around
+    the aircraft's latest log timestamp.
     """
     engine = init_db(Config.DATABASE_URL)
     session = get_session(engine)
@@ -270,10 +59,11 @@ def seed_compact_database(num_companies=10):
     try:
         print("=" * 60)
         print(f"Quick seeding: {num_companies} companies (compact mode)")
+        if include_readings:
+            print(f"Generating {readings_per_sensor} readings per sensor")
         print("=" * 60)
 
         for i in range(num_companies):
-            # reuse name list safely
             name = company_names[i % len(company_names)] + f" #{i+1}"
             company = Company(company_name=name, aircraft_id=f"FLEET-{1000 + i}")
             session.add(company)
@@ -291,18 +81,48 @@ def seed_compact_database(num_companies=10):
             session.add(apu)
             session.flush()
 
-            # add sensors but no readings
+            # add sensors
+            sensors = []
             for sensor_type in SensorType:
-                sensor = PartSensor(part=apu, sensor_type=sensor_type)
+                sensor = PartSensor(part_id=apu.id, sensor_type=sensor_type)
                 session.add(sensor)
+                sensors.append(sensor)
+            session.flush()
 
-            # single log
+            # single log (use date now)
+            log_time = datetime.utcnow()
             log = AircraftLog(
                 aircraft_id=aircraft.id,
                 flight_hours=round(random.uniform(50, 500), 1),
-                date_logged=datetime.utcnow()
+                date_logged=log_time
             )
             session.add(log)
+            session.flush()
+
+            # optionally generate readings for each sensor, distributed around log_time
+            if include_readings and sensors:
+                readings = []
+                # distribute timestamps in a window +/-30 minutes around log_time
+                window = timedelta(minutes=30)
+                start = log_time - window
+                if readings_per_sensor > 1:
+                    step = (window * 2) / (readings_per_sensor - 1)
+                else:
+                    step = timedelta(seconds=0)
+
+                for sensor in sensors:
+                    # decide if this sensor will have a normal or anomalous set (small chance of anomaly)
+                    is_normal = random.random() > 0.05  # 95% normal
+                    for r in range(readings_per_sensor):
+                        ts = start + step * r
+                        value = generate_sensor_value(sensor.sensor_type, is_normal=is_normal)
+                        readings.append(
+                            SensorReading(sensor_id=sensor.id, value=value, timestamp=ts)
+                        )
+
+                # bulk add readings
+                session.add_all(readings)
+                session.flush()
 
             session.commit()
             print(f"  ✓ {company.company_name}: {aircraft.ac_number} ({aircraft.model})")
@@ -397,11 +217,18 @@ def view_database_summary():
 
 if __name__ == "__main__":
     import sys
-    
-    print("=" * 70)
-    print("AIRCRAFT DATABASE SEEDER")
-    print("=" * 70)
-    
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Seed the aircraft database.")
+    parser.add_argument("--quick", action="store_true", help="Quick mode (creates few rows).")
+    parser.add_argument("--with-readings", action="store_true", help="Also generate sensor readings for the seeded flights.")
+    parser.add_argument("--readings", type=int, default=30, help="Number of readings per sensor when --with-readings is used.")
+    args = parser.parse_args()
+
+    if args.quick:
+        seed_compact_database(num_companies=10, readings_per_sensor=args.readings, include_readings=args.with_readings)
+        sys.exit(0)
+
     # Check command line arguments
     if len(sys.argv) > 1:
         if sys.argv[1] == "--clear":
@@ -422,9 +249,6 @@ if __name__ == "__main__":
             print("    - days_of_readings (default: 30)")
             print("    - readings_per_day (default: 1440 = every minute)")
             print("    - anomaly_percentage (default: 5%)")
-            sys.exit(0)
-        elif sys.argv[1] == "--quick":
-            seed_compact_database(num_companies=10)
             sys.exit(0)
 
     # Seed the entire database
