@@ -93,11 +93,6 @@ export default function DashboardPage() {
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <h1 style={{ marginTop: 0 }}>Dashboard</h1>
-        <div style={{ marginLeft: "auto", fontSize: 14, opacity: 0.85 }}>
-          Welcome back{user?.firstName ? `, ${user.firstName}` : ""}
-          {" · "}
-          <a href="/logout">Logout</a>
-        </div>
       </div>
 
       <section style={{ marginBottom: 18 }}>
