@@ -51,9 +51,7 @@ class SensorType(enum.Enum):
     COMBUSTION_TEMPERATURE = "combustion_temperature"
     AMBIENT_TEMPERATURE = "ambient_temperature"
     PRESSURE = "pressure"
-    RPM = "rpm" 
-    GAS = "gas" 
-    PROXIMITY = "proximity"
+    RPM = "rpm"
     VIBRATION = "vibration"
 
 class PartSensor(Base):

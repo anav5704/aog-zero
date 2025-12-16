@@ -3,6 +3,16 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --red: #C8102E; /* Honeywell primary red */
+  --dark-red: #8A0E13;
+  --honeywell-gray: #f5f5f5;
+  --white: #ffffff;
+  --muted: #f7f7f7;
+  --card-shadow: 0 4px 14px rgba(0,0,0,0.06);
+
+  /* default text color (make all site text black) */
+  --text: #000000;
+  --nav-text: var(--text);
 }
 
 @theme inline {
@@ -20,7 +30,137 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: var(--white);
+  color: var(--text); /* force body/content text to black */
+}
+
+/* Theme: red text on white background */
+body.red-white {
+  --bg: var(--white);
+  --text: #000000;      /* force black text */
+  --nav-bg: var(--white); /* neutral navbar */
+  --nav-text: var(--text);
+  --card-bg: var(--white);
+}
+
+/* Keep dark theme separate */
+body.white-red {
+  --bg: #0a0a0a;
+  --text: #000000;
+  --nav-bg: #111111;
+  --nav-text: var(--text);
+  --card-bg: #0f0f0f;
+}
+
+/* Top-right text - inherit black */
+.navbar .top-right-text {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+}
+
+/* Brand (Honeywell) should be red, Dashboard should be black */
+.navbar .brand {
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--red); /* Honeywell red */
+}
+
+.navbar .title {
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--text); /* black */
+}
+
+/* ensure general headings inherit black text */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text);
+}
+
+/* ensure main content uses black text */
+.content {
+  color: var(--text);
+}
+
+.app-container {
+  display: flex;
+  height: calc(100vh - 64px);
+}
+
+nav.navbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  background: var(--nav-bg);
+  color: var(--nav-text);
+  box-shadow: var(--card-shadow);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.sidebar {
+  width: 220px;
+  padding: 20px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.03), rgba(0,0,0,0.01));
+  border-right: 1px solid rgba(0,0,0,0.04);
+}
+
+.content {
+  padding: 24px;
+  flex: 1;
+  overflow: auto;
+}
+
+.card {
+  background: var(--card-bg);
+  color: var(--text);
+  padding: 18px;
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 16px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.chart {
+  height: 300px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color: var(--text);
+}
+
+.aircraft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* health bar */
+.health-bar {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.health-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 400ms ease;
+  background: var(--red);
 }
