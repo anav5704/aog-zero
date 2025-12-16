@@ -145,6 +145,47 @@ def get_aircraft_sensors_api(aircraft_id: int):
     return get_aircraft_sensors(aircraft_id)
 
 
+@app.get("/aircrafts/{aircraft_id}/logs")
+def get_aircraft_logs(aircraft_id: int):
+    """Get all flight logs for a specific aircraft"""
+    session = get_session(engine)
+    try:
+        # Check if aircraft exists
+        aircraft = session.query(Aircraft).filter(Aircraft.id == aircraft_id).first()
+        if not aircraft:
+            raise HTTPException(status_code=404, detail="Aircraft not found")
+
+        # Get all logs for this aircraft
+        logs = (
+            session.query(AircraftLog)
+            .filter(AircraftLog.aircraft_id == aircraft_id)
+            .order_by(AircraftLog.date_logged.desc())
+            .all()
+        )
+
+        return {
+            "aircraft_id": aircraft_id,
+            "tail_number": getattr(aircraft, "ac_number", None),
+            "model": aircraft.model,
+            "logs": [
+                {
+                    "id": log.id,
+                    "flight_hours": log.flight_hours,
+                    "date_logged": log.date_logged.isoformat() if log.date_logged else None,
+                }
+                for log in logs
+            ]
+        }
+    finally:
+        session.close()
+
+
+@app.get("/api/aircrafts/{aircraft_id}/logs")
+def get_aircraft_logs_api(aircraft_id: int):
+    """Alias for frontend fallback"""
+    return get_aircraft_logs(aircraft_id)
+
+
 if __name__ == "__main__":
     import uvicorn
 

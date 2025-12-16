@@ -2,12 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import {
   ApuChartPanel,
   ApuData,
-  MultiSensorChart,
-  SensorData,
 } from "../../../../components/ui/sensor-chart";
 
 interface SensorApiResponse {
@@ -24,9 +21,6 @@ export default function SensorsPage() {
   const [data, setData] = useState<SensorApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"individual" | "combined">(
-    "individual"
-  );
 
   const base =
     (process.env.NEXT_PUBLIC_API_URL
@@ -116,32 +110,9 @@ export default function SensorsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aircraftId]);
 
-  // Get all sensors from all APUs for combined view
-  const allSensors: SensorData[] =
-    data?.apus.flatMap((apu) => apu.sensors) ?? [];
-
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <Link
-          href="/dashboard"
-          className="btn"
-          style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-        >
-          ← Back to Dashboard
-        </Link>
-      </div>
-
-      <h1 style={{ marginTop: 0, marginBottom: 8 }}>
-        Sensor Data
-        {data?.tail_number && (
-          <span style={{ fontWeight: 400, opacity: 0.7 }}>
-            {" "}
-            – {data.tail_number}
-          </span>
-        )}
-      </h1>
-
+      <h1 style={{ marginTop: 0, marginBottom: 4 }}>Sensor Data</h1>
       {data?.model && (
         <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
           Model: {data.model}
@@ -151,29 +122,13 @@ export default function SensorsPage() {
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>APU Sensor Overview</div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-            <button
-              onClick={() => setViewMode("individual")}
-              className={`btn ${viewMode === "individual" ? "" : "outline"}`}
-              style={{ padding: "6px 12px", borderRadius: 6 }}
-            >
-              Individual
-            </button>
-            <button
-              onClick={() => setViewMode("combined")}
-              className={`btn ${viewMode === "combined" ? "" : "outline"}`}
-              style={{ padding: "6px 12px", borderRadius: 6 }}
-            >
-              Combined
-            </button>
-            <button
-              onClick={() => fetchSensorData()}
-              className="btn outline"
-              style={{ padding: "6px 12px", borderRadius: 6 }}
-            >
-              Refresh
-            </button>
-          </div>
+          <button
+            onClick={() => fetchSensorData()}
+            className="btn outline"
+            style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 6 }}
+          >
+            Refresh
+          </button>
         </div>
       </section>
 
@@ -187,30 +142,10 @@ export default function SensorsPage() {
 
       {!loading && data && (
         <>
-          {viewMode === "individual" ? (
-            <>
-              {data.apus.length === 0 ? (
-                <div className="card">No APUs found for this aircraft.</div>
-              ) : (
-                data.apus.map((apu) => <ApuChartPanel key={apu.id} apu={apu} />)
-              )}
-            </>
+          {data.apus.length === 0 ? (
+            <div className="card">No APUs found for this aircraft.</div>
           ) : (
-            <div className="card" style={{ padding: 20 }}>
-              <h3 style={{ marginTop: 0, marginBottom: 16 }}>
-                All Sensors Combined
-              </h3>
-              {allSensors.length === 0 ? (
-                <div className="text-center text-gray-500 py-8">
-                  No sensor data available
-                </div>
-              ) : (
-                <MultiSensorChart
-                  sensors={allSensors}
-                  title="Sensor Readings Over Time"
-                />
-              )}
-            </div>
+            data.apus.map((apu) => <ApuChartPanel key={apu.id} apu={apu} />)
           )}
         </>
       )}
