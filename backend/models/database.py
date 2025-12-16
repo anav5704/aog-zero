@@ -1,6 +1,6 @@
 from sqlalchemy import (
-    create_engine, Column, Integer, String, Float, DateTime, 
-    ForeignKey, Text, Boolean, Numeric, Enum
+    create_engine, Column, Integer, String, DateTime, 
+    Float, Enum, ForeignKey, Text, Boolean, Numeric
 )
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker
@@ -10,25 +10,22 @@ import enum
 Base = declarative_base()
 
 class Company(Base):
-    __tablename__ = 'user'
-    
+    __tablename__ = "company"
     id = Column(Integer, primary_key=True)
-    company_name = Column(String(200), unique=True, nullable=False)
-    aircraft_id = Column(String(100), unique=True, nullable=False)
-    # Relationships
-    aircraft = relationship("Aircraft", back_populates="company")
-    logs = relationship("AircraftLog", back_populates="company")
+    company_name = Column(String, nullable=False)
+    aircraft_id = Column(String, nullable=True)
+
+    # explicit relationship to Aircraft
+    aircrafts = relationship("Aircraft", back_populates="company", cascade="all, delete-orphan")
 
 class Aircraft(Base):
-    __tablename__ = 'aircraft'
-    
+    __tablename__ = "aircraft"
     id = Column(Integer, primary_key=True)
-    company_id = Column(Integer, ForeignKey('user.id'), nullable=False)
-    model = Column(String(100), nullable=False)
-    ac_number = Column(String(50), unique=True, nullable=False)
-    
-    # Relationships
-    company = relationship("Company", back_populates="aircraft")
+    company_id = Column(Integer, ForeignKey("company.id", ondelete="CASCADE"), nullable=False)
+    model = Column(String)
+    ac_number = Column(String, unique=True)
+
+    company = relationship("Company", back_populates="aircrafts")
     parts = relationship("AircraftPart", back_populates="aircraft", cascade="all, delete-orphan")
     logs = relationship("AircraftLog", back_populates="aircraft", cascade="all, delete-orphan")
 
@@ -36,13 +33,11 @@ class PartCategory(enum.Enum):
     APU = "apu"
 
 class AircraftPart(Base):
-    __tablename__ = 'aircraft_parts'
-    
+    __tablename__ = "aircraft_parts"
     id = Column(Integer, primary_key=True)
-    ac_id = Column(Integer, ForeignKey('aircraft.id'), nullable=False)
-    serial_number = Column(String(100))
-    
-    # Relationships
+    ac_id = Column(Integer, ForeignKey("aircraft.id", ondelete="CASCADE"), nullable=False)
+    serial_number = Column(String, nullable=False)
+
     aircraft = relationship("Aircraft", back_populates="parts")
     sensors = relationship("PartSensor", back_populates="part", cascade="all, delete-orphan")
 
@@ -55,39 +50,34 @@ class SensorType(enum.Enum):
     VIBRATION = "vibration"
 
 class PartSensor(Base):
-    __tablename__ = 'part_sensors'
-    
-    id = Column(Integer, primary_key=True) 
+    __tablename__ = "part_sensors"
+    id = Column(Integer, primary_key=True)
+    part_id = Column(Integer, ForeignKey("aircraft_parts.id", ondelete="CASCADE"), nullable=False)
     sensor_type = Column(Enum(SensorType), nullable=False)
 
-    # Relationships
     part = relationship("AircraftPart", back_populates="sensors")
     readings = relationship("SensorReading", back_populates="sensor", cascade="all, delete-orphan")
 
 
 
 class SensorReading(Base):
-    __tablename__ = 'sensor_readings'
-    
+    __tablename__ = "sensor_readings"
     id = Column(Integer, primary_key=True)
-    sensor_id = Column(Integer, ForeignKey('part_sensors.id'), nullable=False)
-    value = Column(Numeric(10, 2), nullable=False)
-    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
-    # Relationships
+    sensor_id = Column(Integer, ForeignKey("part_sensors.id", ondelete="CASCADE"), nullable=False)
+    value = Column(Float, nullable=False)
+    timestamp = Column(DateTime, nullable=False)
+
     sensor = relationship("PartSensor", back_populates="readings")
 
 
 class AircraftLog(Base):
-    __tablename__ = 'aircraft_logs'
-    
+    __tablename__ = "aircraft_logs"
     id = Column(Integer, primary_key=True)
-    aircraft_id = Column(Integer, ForeignKey('aircraft.id'), nullable=False)
-    flight_hours = Column(Float)
-    date_logged = Column(DateTime, default=datetime.utcnow, nullable=False)
-    
-    # Relationships
+    aircraft_id = Column(Integer, ForeignKey("aircraft.id", ondelete="CASCADE"), nullable=False)
+    flight_hours = Column(Float, default=0.0)
+    date_logged = Column(DateTime, default=datetime.utcnow)
+
     aircraft = relationship("Aircraft", back_populates="logs")
-    company = relationship("Company", back_populates="logs")
 
 # Database setup
 def init_db(database_url='postgresql://postgres:postgres@localhost/postgres'):
