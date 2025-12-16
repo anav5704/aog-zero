@@ -42,12 +42,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: "http://backend:8000"
+        NEXT_PUBLIC_API_URL: "https://api-aogzero.anav.dev"
     restart: unless-stopped
     depends_on:
       - backend
     environment:
-      NEXT_PUBLIC_API_URL: "http://backend:8000"
+      NEXT_PUBLIC_API_URL: "http://api-aogzero.anav.dev"
       PORT: "3001"
     ports:
       - "3001:3001"
