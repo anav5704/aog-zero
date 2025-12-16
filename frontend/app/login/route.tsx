@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
-import { getAuthorizationUrl } from "@workos-inc/authkit-nextjs";
+import { getSignInUrl } from '@workos-inc/authkit-nextjs';
+import { redirect } from 'next/navigation';
 
-export async function GET() {
-  const authorizationUrl = await getAuthorizationUrl();
-  redirect(authorizationUrl);
-}
+export const GET = async () => {
+  const signInUrl = await getSignInUrl();
+
+  return redirect(signInUrl);
+};
