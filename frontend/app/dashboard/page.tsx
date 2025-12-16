@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
-import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 export default function DashboardPage() {
-  // AuthKit: if not signed in, it will redirect to hosted UI automatically
-  const { user, loading: authLoading } = useAuth({ ensureSignedIn: true });
-
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,18 +72,10 @@ export default function DashboardPage() {
     setLoading(false);
   }
 
-  // Only fetch once auth is resolved + user exists
   useEffect(() => {
-    if (!authLoading && user) {
-      fetchAircrafts();
-    }
+    fetchAircrafts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user]);
-
-  // Auth loading screen (before redirect / before user is ready)
-  if (authLoading) {
-    return <div className="card">Signing you in…</div>;
-  }
+  }, []);
 
   return (
     <div>
