@@ -4,6 +4,7 @@ import "../app/globals.css";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import { AuthKitProvider } from '@workos-inc/authkit-nextjs/components';
+import { Toaster } from "sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +32,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
        <AuthKitProvider>
+        <Toaster richColors position="top-right" />
         <Navbar />
         <div className="app-container">
           <Sidebar />

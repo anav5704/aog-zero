@@ -205,6 +205,61 @@ def get_aircraft_logs_api(aircraft_id: int):
     return get_aircraft_logs(aircraft_id)
 
 
+from pydantic import BaseModel
+from typing import Optional
+from datetime import datetime as dt
+
+
+class LogCreate(BaseModel):
+    flight_hours: float
+    date_logged: Optional[str] = None  # ISO format string
+
+
+@app.post("/aircrafts/{aircraft_id}/logs")
+def create_aircraft_log(aircraft_id: int, log_data: LogCreate):
+    """Create a new flight log for a specific aircraft"""
+    session = get_session(engine)
+    try:
+        # Check if aircraft exists
+        aircraft = session.query(Aircraft).filter(Aircraft.id == aircraft_id).first()
+        if not aircraft:
+            raise HTTPException(status_code=404, detail="Aircraft not found")
+
+        # Parse date if provided, otherwise use current time
+        if log_data.date_logged:
+            try:
+                date_logged = dt.fromisoformat(log_data.date_logged.replace("Z", "+00:00"))
+            except ValueError:
+                date_logged = dt.utcnow()
+        else:
+            date_logged = dt.utcnow()
+
+        # Create the log
+        new_log = AircraftLog(
+            aircraft_id=aircraft_id,
+            flight_hours=log_data.flight_hours,
+            date_logged=date_logged,
+        )
+        session.add(new_log)
+        session.commit()
+        session.refresh(new_log)
+
+        return {
+            "id": new_log.id,
+            "aircraft_id": new_log.aircraft_id,
+            "flight_hours": new_log.flight_hours,
+            "date_logged": new_log.date_logged.isoformat() if new_log.date_logged else None,
+        }
+    finally:
+        session.close()
+
+
+@app.post("/api/aircrafts/{aircraft_id}/logs")
+def create_aircraft_log_api(aircraft_id: int, log_data: LogCreate):
+    """Alias for frontend fallback"""
+    return create_aircraft_log(aircraft_id, log_data)
+
+
 if __name__ == "__main__":
     import uvicorn
 
