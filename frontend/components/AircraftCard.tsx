@@ -35,7 +35,7 @@ export default function AircraftCard({ aircraft }: { aircraft: Aircraft }) {
         </div>
 
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: 12, opacity: 0.7 }}>Health</div>
+          <div style={{ fontSize: 12, opacity: 0.7 }}>APU Health</div>
           <div style={{ fontWeight: 700, fontSize: 18 }}>{health}%</div>
         </div>
       </div>

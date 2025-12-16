@@ -9,7 +9,7 @@ export default function Navbar() {
     <nav className="navbar">
       <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: 0.5 }}>
         <span className="brand">Honeywell</span>{" "}
-        <span className="title">After Market Diagnostics</span>
+        <span className="title">AOG Zero</span>
       </div>
       {user && (
         <div style={{ marginLeft: "auto", fontSize: 14, opacity: 0.85 }}>

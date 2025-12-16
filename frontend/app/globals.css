@@ -189,3 +189,140 @@ nav.navbar {
   background: transparent;
   border-style: dashed;
 }
+
+.summary-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-height: 160px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.avg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.avg-title {
+  font-size: 12px;
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.avg-value {
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--text);
+}
+
+.avg-bar {
+  height: 12px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.avg-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 500ms ease;
+}
+
+.legend-block {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  opacity: 0.9;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+}
+
+/* Chart body */
+.chart-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 1fr 4fr 60px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 8px;
+  transition: background 150ms ease;
+}
+
+.bar-row:hover {
+  background: rgba(0,0,0,0.02);
+}
+
+.bar-label {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-track {
+  background: rgba(0, 0, 0, 0.06);
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 600ms cubic-bezier(.2,.9,.2,1);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06) inset;
+}
+
+.bar-value {
+  text-align: right;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* Responsive: on narrow screens push value to next line for clarity */
+@media (max-width: 640px) {
+  .bar-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .bar-value {
+    text-align: left;
+  }
+  .avg-block {
+    min-width: 140px;
+  }
+}

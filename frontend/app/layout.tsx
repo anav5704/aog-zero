@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Honeywell Dashboard",
-  description: "Honeywell aircraft operations dashboard",
+  title: "Honeywell AOG Zero",
+  description: "Honeywell AOG Zero",
 };
 
 export default function RootLayout({

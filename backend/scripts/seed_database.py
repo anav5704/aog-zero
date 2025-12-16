@@ -44,7 +44,7 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
     """
     Quickly seed the database with num_companies companies and one aircraft each.
     If include_readings is True, generate readings_per_sensor readings per sensor around
-    the aircraft's latest log timestamp.
+    each aircraft log timestamp. Each aircraft will now have multiple logs.
     """
     engine = init_db(Config.DATABASE_URL)
     session = get_session(engine)
@@ -60,7 +60,7 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
         print("=" * 60)
         print(f"Quick seeding: {num_companies} companies (compact mode)")
         if include_readings:
-            print(f"Generating {readings_per_sensor} readings per sensor")
+            print(f"Generating {readings_per_sensor} readings per sensor per log")
         print("=" * 60)
 
         for i in range(num_companies):
@@ -89,43 +89,49 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
                 sensors.append(sensor)
             session.flush()
 
-            # single log (use date now)
-            log_time = datetime.utcnow()
-            log = AircraftLog(
-                aircraft_id=aircraft.id,
-                flight_hours=round(random.uniform(50, 500), 1),
-                date_logged=log_time
-            )
-            session.add(log)
-            session.flush()
-
-            # optionally generate readings for each sensor, distributed around log_time
-            if include_readings and sensors:
-                readings = []
-                # distribute timestamps in a window +/-30 minutes around log_time
-                window = timedelta(minutes=30)
-                start = log_time - window
-                if readings_per_sensor > 1:
-                    step = (window * 2) / (readings_per_sensor - 1)
-                else:
-                    step = timedelta(seconds=0)
-
-                for sensor in sensors:
-                    # decide if this sensor will have a normal or anomalous set (small chance of anomaly)
-                    is_normal = random.random() > 0.05  # 95% normal
-                    for r in range(readings_per_sensor):
-                        ts = start + step * r
-                        value = generate_sensor_value(sensor.sensor_type, is_normal=is_normal)
-                        readings.append(
-                            SensorReading(sensor_id=sensor.id, value=value, timestamp=ts)
-                        )
-
-                # bulk add readings
-                session.add_all(readings)
+            # create multiple logs per aircraft (2..6 logs)
+            logs_count = random.randint(2, 6)
+            log_times = []
+            # spread logs backwards in time
+            for li in range(logs_count):
+                # space logs by 1..3 days and random hours
+                days_back = (logs_count - li) * random.randint(1, 3)
+                hours_back = random.randint(0, 23)
+                log_time = datetime.utcnow() - timedelta(days=days_back, hours=hours_back)
+                log = AircraftLog(
+                    aircraft_id=aircraft.id,
+                    # realistic flight hours between 20 and 100
+                    flight_hours=round(random.uniform(20, 100), 1),
+                    date_logged=log_time
+                )
+                session.add(log)
                 session.flush()
+                log_times.append(log_time)
+
+                # optionally generate readings for each log
+                if include_readings and sensors:
+                    readings = []
+                    window = timedelta(minutes=30)
+                    start = log_time - window
+                    if readings_per_sensor > 1:
+                        step = (window * 2) / (readings_per_sensor - 1)
+                    else:
+                        step = timedelta(seconds=0)
+
+                    for sensor in sensors:
+                        is_normal = random.random() > 0.05  # 95% normal
+                        for r in range(readings_per_sensor):
+                            ts = start + step * r
+                            value = generate_sensor_value(sensor.sensor_type, is_normal=is_normal)
+                            readings.append(
+                                SensorReading(sensor_id=sensor.id, value=value, timestamp=ts)
+                            )
+
+                    session.add_all(readings)
+                    session.flush()
 
             session.commit()
-            print(f"  ✓ {company.company_name}: {aircraft.ac_number} ({aircraft.model})")
+            print(f"  ✓ {company.company_name}: {aircraft.ac_number} ({aircraft.model}) — logs: {logs_count}")
 
         print("\n✅ Quick seeding completed.")
     except Exception as e:
