@@ -13,8 +13,10 @@ cd backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python -m models.init_db  (initialise db)
-uvicorn main:app --reload --reload-dir .
+
+
+
+
 check git commit contribution
 
 test- shaneel
