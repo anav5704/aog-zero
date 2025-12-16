@@ -1,14 +1,23 @@
 import os
 import sys
+from typing import List
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List
 
 # allow running scripts from repo root
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".")))
 
-from models.database import init_db, get_session, Aircraft, AircraftLog, AircraftPart, PartSensor, SensorReading
 from config import Config
+from models.database import (
+    Aircraft,
+    AircraftLog,
+    AircraftPart,
+    PartSensor,
+    SensorReading,
+    get_session,
+    init_db,
+)
 
 engine = init_db(Config.DATABASE_URL)
 
@@ -18,8 +27,8 @@ app = FastAPI(title="Honeywell API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ],
@@ -91,25 +100,29 @@ def get_aircraft_sensors(aircraft_id: int):
             raise HTTPException(status_code=404, detail="Aircraft not found")
 
         # Get all parts (APUs) for this aircraft
-        parts = session.query(AircraftPart).filter(AircraftPart.ac_id == aircraft_id).all()
-        
+        parts = (
+            session.query(AircraftPart).filter(AircraftPart.ac_id == aircraft_id).all()
+        )
+
         result = {
             "aircraft_id": aircraft_id,
             "tail_number": getattr(aircraft, "ac_number", None),
             "model": aircraft.model,
-            "apus": []
+            "apus": [],
         }
-        
+
         for part in parts:
             apu_data = {
                 "id": part.id,
                 "serial_number": part.serial_number,
-                "sensors": []
+                "sensors": [],
             }
-            
+
             # Get all sensors for this part
-            sensors = session.query(PartSensor).filter(PartSensor.part_id == part.id).all()
-            
+            sensors = (
+                session.query(PartSensor).filter(PartSensor.part_id == part.id).all()
+            )
+
             for sensor in sensors:
                 # Get all readings for this sensor
                 readings = (
@@ -118,22 +131,26 @@ def get_aircraft_sensors(aircraft_id: int):
                     .order_by(SensorReading.timestamp.asc())
                     .all()
                 )
-                
+
                 sensor_data = {
                     "id": sensor.id,
-                    "type": sensor.sensor_type.value if sensor.sensor_type else "unknown",
+                    "type": sensor.sensor_type.value
+                    if sensor.sensor_type
+                    else "unknown",
                     "readings": [
                         {
-                            "timestamp": r.timestamp.isoformat() if r.timestamp else None,
-                            "value": r.value
+                            "timestamp": r.timestamp.isoformat()
+                            if r.timestamp
+                            else None,
+                            "value": r.value,
                         }
                         for r in readings
-                    ]
+                    ],
                 }
                 apu_data["sensors"].append(sensor_data)
-            
+
             result["apus"].append(apu_data)
-        
+
         return result
     finally:
         session.close()
@@ -171,10 +188,12 @@ def get_aircraft_logs(aircraft_id: int):
                 {
                     "id": log.id,
                     "flight_hours": log.flight_hours,
-                    "date_logged": log.date_logged.isoformat() if log.date_logged else None,
+                    "date_logged": log.date_logged.isoformat()
+                    if log.date_logged
+                    else None,
                 }
                 for log in logs
-            ]
+            ],
         }
     finally:
         session.close()
