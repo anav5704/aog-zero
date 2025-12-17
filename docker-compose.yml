@@ -33,7 +33,7 @@ services:
     depends_on:
       - backend
     environment:
-      NEXT_PUBLIC_API_URL: "http://api-aogzero.anav.dev"
+      NEXT_PUBLIC_API_URL: "https://api-aogzero.anav.dev"
       PORT: "3001"
     ports:
       - "3001:3001"
