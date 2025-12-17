@@ -145,6 +145,26 @@ nav.navbar {
   color: var(--text) !important;
 }
 
+/* Page header - consistent spacing for all page titles */
+.page-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-bottom: 24px !important;
+  flex-wrap: nowrap !important;
+}
+
+.page-header .page-title {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
+.page-header .btn,
+.page-header > div {
+  flex-shrink: 0;
+}
+
 .card {
   background: var(--card-bg);
   color: var(--text);
@@ -204,17 +224,17 @@ nav.navbar {
   font-weight: 700;
   font-size: 13px;
   text-decoration: none;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.2);
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .btn:hover {
-  transform: translateY(-2px);
-  background: transparent;
-  color: var(--text);
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
 
 .btn.outline {
@@ -223,9 +243,9 @@ nav.navbar {
 }
 
 .btn.outline:hover {
-  transform: translateY(-2px);
-  background: transparent;
-  color: var(--text);
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
 
 .summary-chart {

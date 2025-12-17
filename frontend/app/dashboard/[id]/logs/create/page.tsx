@@ -13,6 +13,12 @@ export default function CreateLogPage() {
   // Initialize date with current datetime
   const now = new Date();
   const defaultDateTime = now.toISOString().slice(0, 16);
+  
+  // Calculate min/max dates for validation
+  const maxDate = now.toISOString().slice(0, 16);
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  const minDate = oneYearAgo.toISOString().slice(0, 16);
 
   const [flightHours, setFlightHours] = useState("");
   const [dateLogged, setDateLogged] = useState(defaultDateTime);
@@ -35,8 +41,46 @@ export default function CreateLogPage() {
       return;
     }
 
+    const parsedHours = parseFloat(flightHours);
+
+    // Validate: max 4 digits before decimal
+    if (parsedHours >= 10000) {
+      setError("Flight hours cannot exceed 9999");
+      setLoading(false);
+      return;
+    }
+
+    if (parsedHours <= 0) {
+      setError("Flight hours must be greater than 0");
+      setLoading(false);
+      return;
+    }
+
+    // Round to 3 decimal places
+    const roundedHours = Math.round(parsedHours * 1000) / 1000;
+
+    // Validate date
+    if (dateLogged) {
+      const logDate = new Date(dateLogged);
+      const now = new Date();
+      const oneYearAgo = new Date();
+      oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+      if (logDate > now) {
+        setError("Date cannot be in the future");
+        setLoading(false);
+        return;
+      }
+
+      if (logDate < oneYearAgo) {
+        setError("Date must be within the last year");
+        setLoading(false);
+        return;
+      }
+    }
+
     const payload: { flight_hours: number; date_logged?: string } = {
-      flight_hours: parseFloat(flightHours),
+      flight_hours: roundedHours,
     };
 
     if (dateLogged) {
@@ -82,7 +126,9 @@ export default function CreateLogPage() {
   return (
     <RequireAuth>
       <div>
-        <h1 className="page-title" style={{ marginBottom: 4 }}>Add Flight Log</h1>
+      <div className="page-header">
+          <h1 className="page-title">Add Flight Log</h1>
+      </div>
         <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
           Aircraft ID: {aircraftId}
         </p>
@@ -93,73 +139,73 @@ export default function CreateLogPage() {
           </div>
         )}
 
-        <div className="card">
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: 20 }}>
-              <label
-                htmlFor="flightHours"
-                style={{
-                  display: "block",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  marginBottom: 8,
-                }}
-              >
-                Flight Hours *
-              </label>
-              <input
-                id="flightHours"
-                type="number"
-                step="0.1"
-                min="0"
-                value={flightHours}
-                onChange={(e) => setFlightHours(e.target.value)}
-                placeholder="e.g. 5.5"
-                required
-                style={{
-                  width: "100%",
-                  maxWidth: 300,
-                  padding: "10px 14px",
-                  borderRadius: 6,
-                  border: "1px solid rgba(0,0,0,0.15)",
-                  fontSize: 14,
-                }}
-              />
-              <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-                Enter the number of flight hours for this log entry
-              </p>
-            </div>
+      <div className="card">
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: 20 }}>
+            <label
+              htmlFor="flightHours"
+              style={{
+                display: "block",
+                fontSize: 14,
+                fontWeight: 600,
+                marginBottom: 8,
+              }}
+            >
+              Flight Hours *
+            </label>
+            <input
+              id="flightHours"
+              type="number"
+              step="0.1"
+              min="0"
+              value={flightHours}
+              onChange={(e) => setFlightHours(e.target.value)}
+              placeholder="e.g. 5.5"
+              required
+              style={{
+                width: "100%",
+                maxWidth: 300,
+                padding: "10px 14px",
+                borderRadius: 6,
+                border: "1px solid rgba(0,0,0,0.15)",
+                fontSize: 14,
+              }}
+            />
+            <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+              Enter the number of flight hours for this log entry
+            </p>
+          </div>
 
-            <div style={{ marginBottom: 24 }}>
-              <label
-                htmlFor="dateLogged"
-                style={{
-                  display: "block",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  marginBottom: 8,
-                }}
-              >
-                Date & Time
-              </label>
-              <input
-                id="dateLogged"
-                type="datetime-local"
-                value={dateLogged}
-                onChange={(e) => setDateLogged(e.target.value)}
-                style={{
-                  width: "100%",
-                  maxWidth: 300,
-                  padding: "10px 14px",
-                  borderRadius: 6,
-                  border: "1px solid rgba(0,0,0,0.15)",
-                  fontSize: 14,
-                }}
-              />
-              <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-                Leave blank to use current date and time
-              </p>
-            </div>
+          <div style={{ marginBottom: 24 }}>
+            <label
+              htmlFor="dateLogged"
+              style={{
+                display: "block",
+                fontSize: 14,
+                fontWeight: 600,
+                marginBottom: 8,
+              }}
+            >
+              Date & Time
+            </label>
+            <input
+              id="dateLogged"
+              type="datetime-local"
+              value={dateLogged}
+              onChange={(e) => setDateLogged(e.target.value)}
+              style={{
+                width: "100%",
+                maxWidth: 300,
+                padding: "10px 14px",
+                borderRadius: 6,
+                border: "1px solid rgba(0,0,0,0.15)",
+                fontSize: 14,
+              }}
+            />
+            <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+              Leave blank to use current date and time
+            </p>
+          </div>
 
             <div style={{ display: "flex", gap: 12 }}>
               <button

@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
+
+type HealthFilter = "all" | "healthy" | "degrading" | "faulty";
+type SortOrder = "asc" | "desc" | "none";
 import RequireAuth from "../../components/RequireAuth";
 
 export default function DashboardPage() {
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [healthFilter, setHealthFilter] = useState<HealthFilter>("all");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("none");
 
   const base =
     (process.env.NEXT_PUBLIC_API_URL
@@ -78,18 +83,44 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <RequireAuth>
-      <div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <h1 className="page-title">Dashboard</h1>
-        </div>
+  // Filter and sort aircrafts
+  const filteredAndSortedAircrafts = useMemo(() => {
+    let result = [...aircrafts];
 
-        <section style={{ marginBottom: 18 }}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
-          </div>
-        </section>
+    // Filter by health threshold
+    if (healthFilter !== "all") {
+      result = result.filter((a) => {
+        const health = a.health ?? 0;
+        if (healthFilter === "healthy") return health >= 80;
+        if (healthFilter === "degrading") return health >= 50 && health < 80;
+        if (healthFilter === "faulty") return health < 50;
+        return true;
+      });
+    }
+
+    // Sort by health
+    if (sortOrder !== "none") {
+      result.sort((a, b) => {
+        const healthA = a.health ?? 0;
+        const healthB = b.health ?? 0;
+        return sortOrder === "asc" ? healthA - healthB : healthB - healthA;
+      });
+    }
+
+    return result;
+  }, [aircrafts, healthFilter, sortOrder]);
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <h1 className="page-title">Dashboard</h1>
+      </div>
+
+      <section style={{ marginBottom: 18 }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
+        </div>
+      </section>
 
         {loading ? (
           <div className="card">Loading aircrafts…</div>
@@ -99,12 +130,13 @@ export default function DashboardPage() {
           </div>
         ) : null}
 
-        <section className="stats-grid">
-          {aircrafts.map((a) => (
-            <AircraftCard key={a.id} aircraft={a} />
-          ))}
-        </section>
-      </div>
-    </RequireAuth>
+      <section className="stats-grid">
+        {aircrafts.map((a) => (
+          <AircraftCard key={a.id} aircraft={a} />
+        ))}
+      </section>
+
+      
+    </div>
   );
 }
