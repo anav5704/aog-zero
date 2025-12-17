@@ -481,6 +481,17 @@ def compute_health_from_model(session, aircraft: Aircraft) -> Optional[int]:
     return health
 
 
+def get_total_flight_hours(session, aircraft_id: int) -> float:
+    """Get total flight hours for an aircraft from logs."""
+    latest_log = (
+        session.query(AircraftLog)
+        .filter(AircraftLog.aircraft_id == aircraft_id)
+        .order_by(AircraftLog.date_logged.desc())
+        .first()
+    )
+    return latest_log.flight_hours if latest_log else 0.0
+
+
 def aircraft_to_dict(a: Aircraft, session) -> dict:
     last_log: AircraftLog = (
         session.query(AircraftLog)
@@ -489,7 +500,9 @@ def aircraft_to_dict(a: Aircraft, session) -> dict:
         .first()
     )
 
+    flight_hours = 0.0
     if last_log:
+        flight_hours = last_log.flight_hours
         last_flight = {
             "flight_number": f"LOG{last_log.id}",
             "origin": None,
@@ -503,6 +516,9 @@ def aircraft_to_dict(a: Aircraft, session) -> dict:
         last_flight = None
 
     health = compute_health_from_model(session, a)
+    
+    # Calculate maintenance schedule based on health and flight hours
+    maintenance_schedule = calculate_maintenance_schedule(health, flight_hours)
 
     return {
         "id": a.id,
@@ -510,6 +526,7 @@ def aircraft_to_dict(a: Aircraft, session) -> dict:
         "model": a.model,
         "health": health,
         "last_flight": last_flight,
+        "maintenance_schedule": maintenance_schedule,
     }
 
 
@@ -808,6 +825,268 @@ def create_aircraft_log(aircraft_id: int, log_data: LogCreate):
 @app.post("/api/aircrafts/{aircraft_id}/logs")
 def create_aircraft_log_api(aircraft_id: int, log_data: LogCreate):
     return create_aircraft_log(aircraft_id, log_data)
+
+
+# ===== MAINTENANCE SCHEDULING RULES =====
+# Dynamic rule-based system for recommending days until maintenance based on health score
+
+# Base configuration for priority levels
+PRIORITY_CONFIG = {
+    "CRITICAL": {"color": "red", "max_days": 0, "min_health": 0, "max_health": 20},
+    "URGENT": {"color": "orange", "max_days": 7, "min_health": 20, "max_health": 40},
+    "WARNING": {"color": "yellow", "max_days": 30, "min_health": 40, "max_health": 60},
+    "MONITOR": {"color": "blue", "max_days": 60, "min_health": 60, "max_health": 80},
+    "NORMAL": {"color": "green", "max_days": 90, "min_health": 80, "max_health": 100},
+}
+
+# Action messages for each priority
+PRIORITY_ACTIONS = {
+    "CRITICAL": "Ground aircraft immediately. Perform emergency inspection.",
+    "URGENT": "Schedule maintenance urgently. Limit flight operations.",
+    "WARNING": "Schedule maintenance soon. Monitor closely.",
+    "MONITOR": "Routine maintenance recommended. Continue monitoring.",
+    "NORMAL": "Aircraft healthy. Standard maintenance schedule applies.",
+}
+
+
+def calculate_dynamic_days(health: int) -> tuple[int, str, str]:
+    """
+    Calculate days until maintenance dynamically based on exact health percentage.
+    
+    Uses linear interpolation within each priority band to differentiate
+    between aircraft with similar but different health scores.
+    
+    Args:
+        health: Health score 0-100
+    
+    Returns:
+        Tuple of (days_until_maintenance, priority, color)
+    """
+    if health is None:
+        return (None, "UNKNOWN", "gray")
+    
+    # Clamp health to valid range
+    health = max(0, min(100, health))
+    
+    # Dynamic calculation based on health percentage
+    # Formula: days = health * scaling_factor
+    # This ensures lower health = fewer days, with smooth gradients
+    
+    if health <= 20:
+        # CRITICAL: 0-20% health -> 0-1 days (essentially immediate)
+        # Linear: 0% = 0 days, 20% = 1 day
+        days = int(health / 20)  # 0 or 1
+        priority = "CRITICAL"
+        color = "red"
+        
+    elif health <= 40:
+        # URGENT: 21-40% health -> 1-7 days
+        # Linear interpolation: 21% = 1 day, 40% = 7 days
+        normalized = (health - 20) / 20  # 0.0 to 1.0
+        days = 1 + int(normalized * 6)  # 1 to 7
+        priority = "URGENT"
+        color = "orange"
+        
+    elif health <= 60:
+        # WARNING: 41-60% health -> 7-30 days
+        # Linear interpolation: 41% = 7 days, 60% = 30 days
+        normalized = (health - 40) / 20  # 0.0 to 1.0
+        days = 7 + int(normalized * 23)  # 7 to 30
+        priority = "WARNING"
+        color = "yellow"
+        
+    elif health <= 80:
+        # MONITOR: 61-80% health -> 30-60 days
+        # Linear interpolation: 61% = 30 days, 80% = 60 days
+        normalized = (health - 60) / 20  # 0.0 to 1.0
+        days = 30 + int(normalized * 30)  # 30 to 60
+        priority = "MONITOR"
+        color = "blue"
+        
+    else:
+        # NORMAL: 81-100% health -> 60-90 days
+        # Linear interpolation: 81% = 60 days, 100% = 90 days
+        normalized = (health - 80) / 20  # 0.0 to 1.0
+        days = 60 + int(normalized * 30)  # 60 to 90
+        priority = "NORMAL"
+        color = "green"
+    
+    return (days, priority, color)
+
+
+def calculate_maintenance_schedule(health: int, flight_hours: float = None) -> dict:
+    """
+    Calculate maintenance schedule based on health score using dynamic calculation.
+    
+    Provides granular days-until-maintenance based on exact health percentage,
+    allowing proper prioritization of aircraft with similar health scores.
+    
+    Args:
+        health: Health score 0-100
+        flight_hours: Optional cumulative flight hours for additional context
+    
+    Returns:
+        dict with maintenance recommendation details
+    """
+    if health is None:
+        return {
+            "days_until_maintenance": None,
+            "priority": "UNKNOWN",
+            "action": "Unable to calculate health. Manual inspection required.",
+            "color": "gray",
+            "health_status": "unknown",
+            "scheduled_date": None,
+            "urgency_score": None,
+        }
+    
+    # Get dynamic days calculation
+    days, priority, color = calculate_dynamic_days(health)
+    
+    # Calculate urgency score (0-100, higher = more urgent)
+    # Inverse of health, so lower health = higher urgency
+    urgency_score = 100 - health
+    
+    # Get action message
+    action = PRIORITY_ACTIONS.get(priority, "Maintenance recommended.")
+    
+    # Determine health status string
+    health_status = priority.lower()
+    
+    # Calculate scheduled maintenance date
+    scheduled_date = (dt.now() + timedelta(days=days)).isoformat() if days is not None else None
+    
+    # Adjust based on flight hours if provided (high flight hours = more urgent)
+    adjusted_days = days
+    flight_hours_factor = 1.0
+    flight_hours_adjustment_reason = None
+    
+    if flight_hours is not None and days is not None:
+        if flight_hours > 5000:
+            flight_hours_factor = 0.7  # 30% reduction in days
+            flight_hours_adjustment_reason = "High flight hours (>5000) - 30% reduction"
+        elif flight_hours > 3000:
+            flight_hours_factor = 0.85  # 15% reduction
+            flight_hours_adjustment_reason = "Elevated flight hours (>3000) - 15% reduction"
+        elif flight_hours > 1000:
+            flight_hours_factor = 0.95  # 5% reduction
+            flight_hours_adjustment_reason = "Moderate flight hours (>1000) - 5% reduction"
+        
+        adjusted_days = max(0, int(days * flight_hours_factor))
+        
+        # Recalculate scheduled date with adjustment
+        scheduled_date = (dt.now() + timedelta(days=adjusted_days)).isoformat()
+        
+        # Increase urgency score based on flight hours
+        if flight_hours > 3000:
+            urgency_score = min(100, urgency_score + 10)
+    
+    return {
+        "health_score": health,
+        "health_status": health_status,
+        "days_until_maintenance": adjusted_days,
+        "original_days": days,
+        "flight_hours": flight_hours,
+        "flight_hours_factor": round(flight_hours_factor, 2) if flight_hours else None,
+        "flight_hours_adjustment_reason": flight_hours_adjustment_reason,
+        "priority": priority,
+        "urgency_score": urgency_score,
+        "action": action,
+        "color": color,
+        "scheduled_date": scheduled_date,
+    }
+
+
+def get_fleet_maintenance_summary(aircrafts_data: List[dict]) -> dict:
+    """
+    Generate fleet-wide maintenance summary with dynamic prioritization.
+    
+    Aircraft are sorted by urgency_score (descending) so most critical
+    aircraft appear first, even within the same priority band.
+    
+    Args:
+        aircrafts_data: List of aircraft dictionaries with health scores
+    
+    Returns:
+        dict with fleet maintenance statistics
+    """
+    total = len(aircrafts_data)
+    if total == 0:
+        return {
+            "total_aircraft": 0,
+            "critical_count": 0,
+            "urgent_count": 0,
+            "warning_count": 0,
+            "monitor_count": 0,
+            "healthy_count": 0,
+            "grounded_aircraft": [],
+            "upcoming_maintenance": [],
+            "fleet_health_average": 0,
+        }
+    
+    critical = []
+    urgent = []
+    warning = []
+    monitor = []
+    healthy = []
+    
+    for ac in aircrafts_data:
+        health = ac.get("health")
+        maintenance = ac.get("maintenance_schedule", {})
+        
+        if health is None:
+            continue
+        
+        ac_summary = {
+            "id": ac.get("id"),
+            "tail_number": ac.get("tail_number"),
+            "model": ac.get("model"),
+            "health": health,
+            "days_until_maintenance": maintenance.get("days_until_maintenance"),
+            "urgency_score": maintenance.get("urgency_score", 100 - health),
+            "priority": maintenance.get("priority"),
+            "scheduled_date": maintenance.get("scheduled_date"),
+            "action": maintenance.get("action"),
+        }
+        
+        if health <= 20:
+            critical.append(ac_summary)
+        elif health <= 40:
+            urgent.append(ac_summary)
+        elif health <= 60:
+            warning.append(ac_summary)
+        elif health <= 80:
+            monitor.append(ac_summary)
+        else:
+            healthy.append(ac_summary)
+    
+    # Sort each category by urgency_score (descending) - most urgent first
+    critical.sort(key=lambda x: x["urgency_score"], reverse=True)
+    urgent.sort(key=lambda x: x["urgency_score"], reverse=True)
+    warning.sort(key=lambda x: x["urgency_score"], reverse=True)
+    monitor.sort(key=lambda x: x["urgency_score"], reverse=True)
+    healthy.sort(key=lambda x: x["urgency_score"], reverse=True)
+    
+    # Combine all aircraft needing attention, sorted by urgency
+    all_needing_maintenance = critical + urgent + warning + monitor
+    all_needing_maintenance.sort(key=lambda x: x["urgency_score"], reverse=True)
+    
+    # Calculate fleet health average
+    health_values = [ac.get("health", 0) for ac in aircrafts_data if ac.get("health") is not None]
+    fleet_health_average = round(sum(health_values) / max(1, len(health_values)), 1)
+    
+    return {
+        "total_aircraft": total,
+        "critical_count": len(critical),
+        "urgent_count": len(urgent),
+        "warning_count": len(warning),
+        "monitor_count": len(monitor),
+        "healthy_count": len(healthy),
+        "grounded_aircraft": critical,  # Aircraft that should be grounded
+        "urgent_maintenance": urgent,  # Aircraft needing urgent maintenance
+        "upcoming_maintenance": all_needing_maintenance[:10],  # Top 10 by urgency
+        "fleet_health_average": fleet_health_average,
+        "maintenance_queue": all_needing_maintenance,  # Full prioritized queue
+    }
 
 
 if __name__ == "__main__":
