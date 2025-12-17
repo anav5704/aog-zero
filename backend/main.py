@@ -45,7 +45,7 @@ from models.database import (
     init_db,
 )
 
-# engine = init_db(Config.DATABASE_URL)
+engine = init_db(Config.DATABASE_URL)
 
 app = FastAPI(title="Honeywell API")
 
