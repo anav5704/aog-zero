@@ -23,7 +23,6 @@ export default function CrudFlightPage() {
   // Create form states
   const [showCreateDropdown, setShowCreateDropdown] = useState(false);
   const [formTail, setFormTail] = useState("");
-  const [formId, setFormId] = useState<number | "">("");
 
   const base =
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "") : "") ||
@@ -60,8 +59,6 @@ export default function CrudFlightPage() {
   }, []);
 
   function createAircraft() {
-    const defaultId = Math.max(0, ...aircrafts.map((a) => a.id)) + 1;
-    setFormId(defaultId);
     setFormTail("");
     setShowCreateDropdown(true);
   }
@@ -73,7 +70,6 @@ export default function CrudFlightPage() {
     }
 
     const payload: any = { tail_number: formTail.trim(), generate_sensors: true };
-    if (formId !== "") payload.id = Number(formId);
 
     let created: Aircraft | null = null;
     try {
@@ -89,7 +85,7 @@ export default function CrudFlightPage() {
 
     if (created == null) {
       const synthetic: Aircraft = {
-        id: Number(formId) || Math.max(0, ...aircrafts.map((a) => a.id)) + 1,
+        id: Math.max(0, ...aircrafts.map((a) => a.id)) + 1,
         tail_number: payload.tail_number,
       };
       setAircrafts((s) => [...s, synthetic]);
@@ -101,13 +97,11 @@ export default function CrudFlightPage() {
 
     setShowCreateDropdown(false);
     setFormTail("");
-    setFormId("");
   }
 
   function cancelCreate() {
     setShowCreateDropdown(false);
     setFormTail("");
-    setFormId("");
   }
 
   function addLog(aircraftId: number) {
@@ -117,7 +111,7 @@ export default function CrudFlightPage() {
   return (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
-        <h1 style={{ margin: 0 }}>Aircrafts</h1>
+        <h1 className="page-title">Aircrafts</h1>
         <button
           className="btn"
           onClick={createAircraft}
@@ -130,43 +124,24 @@ export default function CrudFlightPage() {
       {showCreateDropdown && (
         <div className="card" style={{ marginBottom: 24 }}>
           <h3 style={{ marginTop: 0, marginBottom: 16 }}>New Aircraft</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-            <div>
-              <label style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
-                Tail Number
-              </label>
-              <input
-                type="text"
-                value={formTail}
-                onChange={(e) => setFormTail(e.target.value)}
-                placeholder="e.g. N123AB"
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  border: "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 14,
-                }}
-              />
-            </div>
-            <div>
-              <label style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
-                Aircraft ID (optional)
-              </label>
-              <input
-                type="number"
-                value={formId === "" ? "" : String(formId)}
-                onChange={(e) => setFormId(e.target.value === "" ? "" : Number(e.target.value))}
-                placeholder="Auto-generated"
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  border: "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 14,
-                }}
-              />
-            </div>
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
+              Tail Number
+            </label>
+            <input
+              type="text"
+              value={formTail}
+              onChange={(e) => setFormTail(e.target.value)}
+              placeholder="e.g. N123AB"
+              style={{
+                width: "100%",
+                maxWidth: 300,
+                padding: "8px 12px",
+                borderRadius: 6,
+                border: "1px solid rgba(0,0,0,0.1)",
+                fontSize: 14,
+              }}
+            />
           </div>
           <p style={{ fontSize: 12, opacity: 0.6, margin: "0 0 16px 0" }}>
             Sensors are generated randomly on the backend.

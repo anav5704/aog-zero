@@ -122,15 +122,27 @@ nav.navbar {
 }
 
 .sidebar a:hover {
-  background: rgba(200, 16, 46, 0.08);
+  background: rgba(0, 0, 0, 0.06);
   transform: translateX(4px);
-  color: var(--red);
+}
+
+.sidebar a.active {
+  background: rgba(0, 0, 0, 0.06);
+  transform: translateX(4px);
 }
 
 .content {
   padding: 24px;
   flex: 1;
   overflow: auto;
+}
+
+/* Page title styling */
+.page-title {
+  margin: 0 !important;
+  font-size: 48px !important;
+  font-weight: 800 !important;
+  color: var(--text) !important;
 }
 
 .card {
@@ -196,15 +208,24 @@ nav.navbar {
   background: transparent;
   color: var(--text);
   cursor: pointer;
+  transition: transform 0.2s ease;
 }
 
 .btn:hover {
-  background: rgba(0, 0, 0, 0.03);
+  transform: translateY(-2px);
+  background: transparent;
+  color: var(--text);
 }
 
 .btn.outline {
   background: transparent;
   border-style: dashed;
+}
+
+.btn.outline:hover {
+  transform: translateY(-2px);
+  background: transparent;
+  color: var(--text);
 }
 
 .summary-chart {

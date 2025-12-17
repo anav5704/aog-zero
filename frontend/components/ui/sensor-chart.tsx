@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useState } from "react";
 import {
   LineChart,
   Line,
@@ -10,6 +11,8 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
+  Brush,
+  ReferenceArea,
 } from "recharts";
 import { cn } from "../../lib/utils";
 
@@ -66,8 +69,17 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
   const color = SENSOR_COLORS[sensor.type] || CHART_COLORS.primary;
   const label = SENSOR_LABELS[sensor.type] || sensor.type;
 
+  // Zoom state
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomLeft, setZoomLeft] = useState<string | null>(null);
+  const [zoomRight, setZoomRight] = useState<string | null>(null);
+  const [refAreaLeft, setRefAreaLeft] = useState<string | null>(null);
+  const [refAreaRight, setRefAreaRight] = useState<string | null>(null);
+  const [isSelecting, setIsSelecting] = useState(false);
+
   // Format data for recharts
-  const chartData = sensor.readings.map((reading) => ({
+  const chartData = sensor.readings.map((reading, index) => ({
+    index,
     time: reading.timestamp
       ? new Date(reading.timestamp).toLocaleTimeString([], {
           hour: "2-digit",
@@ -77,6 +89,53 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
     value: reading.value,
     fullTime: reading.timestamp,
   }));
+
+  // Get zoomed data
+  const getZoomedData = () => {
+    if (!isZoomed || zoomLeft === null || zoomRight === null) return chartData;
+    
+    const leftIndex = chartData.findIndex(d => d.time === zoomLeft);
+    const rightIndex = chartData.findIndex(d => d.time === zoomRight);
+    
+    if (leftIndex === -1 || rightIndex === -1) return chartData;
+    
+    const start = Math.min(leftIndex, rightIndex);
+    const end = Math.max(leftIndex, rightIndex);
+    
+    return chartData.slice(start, end + 1);
+  };
+
+  const displayData = getZoomedData();
+
+  const handleMouseDown = (e: any) => {
+    if (e && e.activeLabel) {
+      setRefAreaLeft(e.activeLabel);
+      setIsSelecting(true);
+    }
+  };
+
+  const handleMouseMove = (e: any) => {
+    if (isSelecting && e && e.activeLabel) {
+      setRefAreaRight(e.activeLabel);
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (refAreaLeft && refAreaRight && refAreaLeft !== refAreaRight) {
+      setZoomLeft(refAreaLeft);
+      setZoomRight(refAreaRight);
+      setIsZoomed(true);
+    }
+    setRefAreaLeft(null);
+    setRefAreaRight(null);
+    setIsSelecting(false);
+  };
+
+  const handleZoomOut = () => {
+    setIsZoomed(false);
+    setZoomLeft(null);
+    setZoomRight(null);
+  };
 
   if (chartData.length === 0) {
     return (
@@ -93,18 +152,48 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
 
   return (
     <div className={cn("w-full", className)}>
-      <h4 className="text-sm font-medium mb-2" style={{ color }}>
-        {label}
-      </h4>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <h4 className="text-sm font-medium" style={{ color, margin: 0 }}>
+          {label}
+        </h4>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {isZoomed && (
+            <button
+              onClick={handleZoomOut}
+              className="btn"
+              style={{ padding: "4px 8px", fontSize: 11 }}
+            >
+              Reset Zoom
+            </button>
+          )}
+          <span style={{ fontSize: 10, opacity: 0.6 }}>
+            {isZoomed ? "Zoomed view" : "Click and drag to zoom"}
+          </span>
+        </div>
+      </div>
       <ResponsiveContainer width="100%" height={200}>
-        <LineChart data={chartData}>
+        <LineChart
+          data={displayData}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={() => {
+            if (isSelecting) {
+              setRefAreaLeft(null);
+              setRefAreaRight(null);
+              setIsSelecting(false);
+            }
+          }}
+          style={{ cursor: "crosshair" }}
+        >
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
           <XAxis
             dataKey="time"
             tick={{ fontSize: 10 }}
             stroke="rgba(0,0,0,0.5)"
+            allowDataOverflow
           />
-          <YAxis tick={{ fontSize: 10 }} stroke="rgba(0,0,0,0.5)" />
+          <YAxis tick={{ fontSize: 10 }} stroke="rgba(0,0,0,0.5)" domain={['auto', 'auto']} />
           <Tooltip
             contentStyle={{
               backgroundColor: "white",
@@ -125,7 +214,17 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
             strokeWidth={2}
             dot={{ r: 3, fill: color }}
             activeDot={{ r: 5, fill: color }}
+            animationDuration={300}
           />
+          {refAreaLeft && refAreaRight && (
+            <ReferenceArea
+              x1={refAreaLeft}
+              x2={refAreaRight}
+              strokeOpacity={0.3}
+              fill={color}
+              fillOpacity={0.2}
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
     </div>

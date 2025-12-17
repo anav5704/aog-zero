@@ -80,7 +80,7 @@ export default function CreateLogPage() {
 
   return (
     <div>
-      <h1 style={{ marginTop: 0, marginBottom: 4 }}>Add Flight Log</h1>
+      <h1 className="page-title" style={{ marginBottom: 4 }}>Add Flight Log</h1>
       <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
         Aircraft ID: {aircraftId}
       </p>
