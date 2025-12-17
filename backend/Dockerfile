@@ -8,6 +8,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
+# Run database setup scripts
+RUN python scripts/reset_database.py --yes && \
+    python scripts/seed_database.py --yes && \
+    python seed_apu_data.py
+
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
