@@ -1,9 +1,12 @@
 import os
 import sys
-from typing import List
+from typing import List, Optional
+from datetime import datetime as dt
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 # allow running scripts from repo root
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".")))
@@ -13,8 +16,10 @@ from models.database import (
     Aircraft,
     AircraftLog,
     AircraftPart,
+    Company,
     PartSensor,
     SensorReading,
+    SensorType,
     get_session,
     init_db,
 )
@@ -36,6 +41,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class AircraftCreate(BaseModel):
+    tail_number: str
+    model: Optional[str] = None
+    company_id: Optional[int] = None
+    company_name: Optional[str] = None
+    generate_sensors: bool = True
+
+
+class LogCreate(BaseModel):
+    flight_hours: float
+    date_logged: Optional[str] = None  # ISO format string
 
 
 def aircraft_to_dict(a: Aircraft, session) -> dict:
@@ -87,6 +105,78 @@ def list_aircrafts():
 @app.get("/api/aircrafts", response_model=List[dict])
 def list_aircrafts_api():
     return list_aircrafts()
+
+
+@app.post("/aircrafts", status_code=201)
+def create_aircraft(payload: AircraftCreate):
+    session = get_session(engine)
+    try:
+        tail_number = (payload.tail_number or "").strip().upper()
+        if not tail_number:
+            raise HTTPException(status_code=400, detail="tail_number is required")
+
+        existing = (
+            session.query(Aircraft)
+            .filter(Aircraft.ac_number.ilike(tail_number))
+            .first()
+        )
+        if existing:
+            raise HTTPException(status_code=409, detail="Aircraft already exists")
+
+        company = None
+        if payload.company_id:
+            company = (
+                session.query(Company)
+                .filter(Company.id == payload.company_id)
+                .first()
+            )
+            if not company:
+                raise HTTPException(status_code=404, detail="Company not found")
+        else:
+            company = session.query(Company).order_by(Company.id.asc()).first()
+            if not company:
+                company = Company(
+                    company_name=payload.company_name or "Demo Airline",
+                    aircraft_id=f"FLEET-{tail_number[:4] or 'NEW'}",
+                )
+                session.add(company)
+                session.flush()
+
+        new_aircraft = Aircraft(
+            company_id=company.id,
+            model=payload.model or "New Aircraft",
+            ac_number=tail_number,
+        )
+        session.add(new_aircraft)
+        session.flush()
+
+        if payload.generate_sensors:
+            part = AircraftPart(
+                ac_id=new_aircraft.id,
+                serial_number=f"APU-{uuid4().hex[:8].upper()}",
+            )
+            session.add(part)
+            session.flush()
+
+            default_sensor_types = [
+                SensorType.OIL_TEMPERATURE,
+                SensorType.PRESSURE,
+                SensorType.RPM,
+            ]
+            for sensor_type in default_sensor_types:
+                sensor = PartSensor(part_id=part.id, sensor_type=sensor_type)
+                session.add(sensor)
+
+        session.commit()
+        session.refresh(new_aircraft)
+        return aircraft_to_dict(new_aircraft, session)
+    finally:
+        session.close()
+
+
+@app.post("/api/aircrafts", status_code=201)
+def create_aircraft_api(payload: AircraftCreate):
+    return create_aircraft(payload)
 
 
 @app.get("/aircrafts/{aircraft_id}/sensors")
@@ -206,13 +296,6 @@ def get_aircraft_logs_api(aircraft_id: int):
 
 
 from pydantic import BaseModel
-from typing import Optional
-from datetime import datetime as dt
-
-
-class LogCreate(BaseModel):
-    flight_hours: float
-    date_logged: Optional[str] = None  # ISO format string
 
 
 @app.post("/aircrafts/{aircraft_id}/logs")
