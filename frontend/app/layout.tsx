@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../app/globals.css";
-import Navbar from "../components/Navbar";
-import Sidebar from "../components/Sidebar";
+import { AuthProvider } from "../components/AuthProvider";
+import AppShell from "../components/AppShell";
 import { Toaster } from "sonner";
 
 const geistSans = Geist({
@@ -30,12 +30,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <Toaster richColors position="bottom-right" />
-        <Navbar />
-        <div className="app-container">
-          <Sidebar />
-          <main className="content">{children}</main>
-        </div>
+        <AuthProvider>
+          <Toaster richColors position="bottom-right" />
+          <AppShell>{children}</AppShell>
+        </AuthProvider>
       </body>
     </html>
   );

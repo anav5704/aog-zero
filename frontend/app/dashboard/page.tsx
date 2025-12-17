@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
+import RequireAuth from "../../components/RequireAuth";
 
 export default function DashboardPage() {
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
@@ -68,7 +69,7 @@ export default function DashboardPage() {
       },
     ]);
 
-    setError("Unable to reach backend – showing sample data.");
+    setError("Unable to reach backend, showing sample data.");
     setLoading(false);
   }
 
@@ -78,32 +79,32 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <h1 className="page-title">Dashboard</h1>
-      </div>
-
-      <section style={{ marginBottom: 18 }}>
+    <RequireAuth>
+      <div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
+          <h1 className="page-title">Dashboard</h1>
         </div>
-      </section>
 
-      {loading ? (
-        <div className="card">Loading aircrafts…</div>
-      ) : error ? (
-        <div className="card" style={{ color: "var(--red)" }}>
-          {error}
-        </div>
-      ) : null}
+        <section style={{ marginBottom: 18 }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
+          </div>
+        </section>
 
-      <section className="stats-grid">
-        {aircrafts.map((a) => (
-          <AircraftCard key={a.id} aircraft={a} />
-        ))}
-      </section>
+        {loading ? (
+          <div className="card">Loading aircrafts…</div>
+        ) : error ? (
+          <div className="card" style={{ color: "var(--red)" }}>
+            {error}
+          </div>
+        ) : null}
 
-      
-    </div>
+        <section className="stats-grid">
+          {aircrafts.map((a) => (
+            <AircraftCard key={a.id} aircraft={a} />
+          ))}
+        </section>
+      </div>
+    </RequireAuth>
   );
 }

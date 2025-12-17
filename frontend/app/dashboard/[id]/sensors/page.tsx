@@ -7,6 +7,7 @@ import {
   ApuChartPanel,
   ApuData,
 } from "../../../../components/ui/sensor-chart";
+import RequireAuth from "../../../../components/RequireAuth";
 
 interface SensorApiResponse {
   aircraft_id: number;
@@ -305,6 +306,7 @@ export default function SensorsPage() {
   };
 
   return (
+    <RequireAuth>
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
         <h1 className="page-title">Sensor Data</h1>
@@ -380,6 +382,7 @@ export default function SensorsPage() {
         </>
       )}
     </div>
+    </RequireAuth>
   );
 }
 

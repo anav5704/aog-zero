@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import RequireAuth from "../../../../../components/RequireAuth";
 
 export default function CreateLogPage() {
   const params = useParams();
@@ -79,111 +80,113 @@ export default function CreateLogPage() {
   }
 
   return (
-    <div>
-      <h1 className="page-title" style={{ marginBottom: 4 }}>Add Flight Log</h1>
-      <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
-        Aircraft ID: {aircraftId}
-      </p>
+    <RequireAuth>
+      <div>
+        <h1 className="page-title" style={{ marginBottom: 4 }}>Add Flight Log</h1>
+        <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
+          Aircraft ID: {aircraftId}
+        </p>
 
-      {error && (
-        <div className="card" style={{ color: "var(--red)", marginBottom: 16 }}>
-          {error}
+        {error && (
+          <div className="card" style={{ color: "var(--red)", marginBottom: 16 }}>
+            {error}
+          </div>
+        )}
+
+        <div className="card">
+          <form onSubmit={handleSubmit}>
+            <div style={{ marginBottom: 20 }}>
+              <label
+                htmlFor="flightHours"
+                style={{
+                  display: "block",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  marginBottom: 8,
+                }}
+              >
+                Flight Hours *
+              </label>
+              <input
+                id="flightHours"
+                type="number"
+                step="0.1"
+                min="0"
+                value={flightHours}
+                onChange={(e) => setFlightHours(e.target.value)}
+                placeholder="e.g. 5.5"
+                required
+                style={{
+                  width: "100%",
+                  maxWidth: 300,
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  border: "1px solid rgba(0,0,0,0.15)",
+                  fontSize: 14,
+                }}
+              />
+              <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+                Enter the number of flight hours for this log entry
+              </p>
+            </div>
+
+            <div style={{ marginBottom: 24 }}>
+              <label
+                htmlFor="dateLogged"
+                style={{
+                  display: "block",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  marginBottom: 8,
+                }}
+              >
+                Date & Time
+              </label>
+              <input
+                id="dateLogged"
+                type="datetime-local"
+                value={dateLogged}
+                onChange={(e) => setDateLogged(e.target.value)}
+                style={{
+                  width: "100%",
+                  maxWidth: 300,
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  border: "1px solid rgba(0,0,0,0.15)",
+                  fontSize: 14,
+                }}
+              />
+              <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+                Leave blank to use current date and time
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 12 }}>
+              <button
+                type="submit"
+                className="btn"
+                disabled={loading}
+                style={{
+                  padding: "10px 24px",
+                  borderRadius: 6,
+                  opacity: loading ? 0.7 : 1,
+                }}
+              >
+                {loading ? "Creating..." : "Create Log"}
+              </button>
+              <button
+                type="button"
+                className="btn outline"
+                onClick={handleCancel}
+                disabled={loading}
+                style={{ padding: "10px 24px", borderRadius: 6 }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         </div>
-      )}
-
-      <div className="card">
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: 20 }}>
-            <label
-              htmlFor="flightHours"
-              style={{
-                display: "block",
-                fontSize: 14,
-                fontWeight: 600,
-                marginBottom: 8,
-              }}
-            >
-              Flight Hours *
-            </label>
-            <input
-              id="flightHours"
-              type="number"
-              step="0.1"
-              min="0"
-              value={flightHours}
-              onChange={(e) => setFlightHours(e.target.value)}
-              placeholder="e.g. 5.5"
-              required
-              style={{
-                width: "100%",
-                maxWidth: 300,
-                padding: "10px 14px",
-                borderRadius: 6,
-                border: "1px solid rgba(0,0,0,0.15)",
-                fontSize: 14,
-              }}
-            />
-            <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Enter the number of flight hours for this log entry
-            </p>
-          </div>
-
-          <div style={{ marginBottom: 24 }}>
-            <label
-              htmlFor="dateLogged"
-              style={{
-                display: "block",
-                fontSize: 14,
-                fontWeight: 600,
-                marginBottom: 8,
-              }}
-            >
-              Date & Time
-            </label>
-            <input
-              id="dateLogged"
-              type="datetime-local"
-              value={dateLogged}
-              onChange={(e) => setDateLogged(e.target.value)}
-              style={{
-                width: "100%",
-                maxWidth: 300,
-                padding: "10px 14px",
-                borderRadius: 6,
-                border: "1px solid rgba(0,0,0,0.15)",
-                fontSize: 14,
-              }}
-            />
-            <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Leave blank to use current date and time
-            </p>
-          </div>
-
-          <div style={{ display: "flex", gap: 12 }}>
-            <button
-              type="submit"
-              className="btn"
-              disabled={loading}
-              style={{
-                padding: "10px 24px",
-                borderRadius: 6,
-                opacity: loading ? 0.7 : 1,
-              }}
-            >
-              {loading ? "Creating..." : "Create Log"}
-            </button>
-            <button
-              type="button"
-              className="btn outline"
-              onClick={handleCancel}
-              disabled={loading}
-              style={{ padding: "10px 24px", borderRadius: 6 }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
+    </RequireAuth>
   );
 }

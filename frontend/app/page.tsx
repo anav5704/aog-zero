@@ -1,8 +1,17 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "../components/AuthProvider";
 
 export default function Home() {
-  redirect("/dashboard");
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+    router.replace(user ? "/dashboard" : "/login");
+  }, [loading, user, router]);
 
   return (
     <main
@@ -15,10 +24,9 @@ export default function Home() {
         padding: "24px",
       }}
     >
-
       <div
         style={{
-          maxWidth: 520,
+          maxWidth: 480,
           width: "100%",
           background: "rgba(15, 23, 42, 0.8)",
           border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -26,48 +34,10 @@ export default function Home() {
           padding: "28px 28px 32px",
           boxShadow: "0 20px 70px rgba(0,0,0,0.45)",
           backdropFilter: "blur(6px)",
+          textAlign: "center",
         }}
       >
-        <p
-          style={{
-            fontSize: 14,
-            letterSpacing: 0.5,
-            opacity: 0.85,
-            marginBottom: 8,
-          }}
-        >
-          Flight Ops Control
-        </p>
-        <h1 style={{ margin: "0 0 12px", fontSize: 32, fontWeight: 700 }}>
-          Sign in to continue
-        </h1>
-        <p style={{ margin: "0 0 24px", lineHeight: 1.6, opacity: 0.8 }}>
-          Access the dashboard to review aircraft health, recent flights, and
-          live activity. We use WorkOS AuthKit for secure authentication.
-        </p>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <Link
-            href="/login"
-            prefetch={false}
-            style={{
-              padding: "12px 16px",
-              borderRadius: 10,
-              background: "linear-gradient(135deg, #22d3ee, #2563eb)",
-              color: "#0b1224",
-              fontWeight: 700,
-              textDecoration: "none",
-              textAlign: "center",
-              flexShrink: 0,
-              boxShadow: "0 12px 40px rgba(34, 211, 238, 0.28)",
-            }}
-          >
-            Continue with WorkOS
-          </Link>
-          <div style={{ fontSize: 13, opacity: 0.75 }}>
-            Redirects to your SSO provider. Already signed in? You will be taken
-            straight to your dashboard.
-          </div>
-        </div>
+        <p style={{ opacity: 0.75, margin: 0 }}>Redirecting…</p>
       </div>
     </main>
   );
