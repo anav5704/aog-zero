@@ -17,8 +17,9 @@ cd backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python -m models.init_db
+python scripts/reset_database_py --yes
 python scripts/seed_database.py --yes
+python seed_apu_data.py
 uvicorn main:app --reload --reload-dir .
 ```
 
