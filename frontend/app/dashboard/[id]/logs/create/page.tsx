@@ -49,8 +49,8 @@ export default function CreateLogPage() {
       return;
     }
 
-    if (parsedHours < 0) {
-      setError("Flight hours cannot be negative");
+    if (parsedHours <= 0) {
+      setError("Flight hours must be greater than 0");
       setLoading(false);
       return;
     }
@@ -155,7 +155,7 @@ export default function CreateLogPage() {
               id="flightHours"
               type="number"
               step="0.001"
-              min="0"
+              min="0.001"
               max="9999.999"
               value={flightHours}
               onChange={(e) => {
@@ -177,7 +177,7 @@ export default function CreateLogPage() {
               }}
             />
             <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Max 4 digits, up to 3 decimal places (e.g. 1234.567)
+              Must be greater than 0, max 4 digits, up to 3 decimal places
             </p>
           </div>
 
