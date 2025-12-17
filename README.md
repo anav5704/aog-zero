@@ -1,6 +1,8 @@
-# run frontend
+# Honeywell APU Health Monitoring System
 
-```
+## Run Frontend
+
+```bash
 cd frontend
 npm install
 npm run dev
@@ -8,15 +10,17 @@ npm run dev
 
 Open http://localhost:3001 with your browser to see the result.
 
-# run backend
+## Run Backend
 
-```
+```bash
 cd backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python -m models.init_db  
-python scripts/reset_database.py --yes
-python scripts/seed_database.py --quick --with-readings --readings 30
+python -m models.init_db
+python scripts/seed_database.py --yes
 uvicorn main:app --reload --reload-dir .
 ```
+
+```
+
