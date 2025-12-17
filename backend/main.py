@@ -56,6 +56,8 @@ app.add_middleware(
         "http://127.0.0.1:3001",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
+        "https://aogzero.anav.dev",
+        "https://api-aogzero.anav.dev",
     ],
     allow_credentials=True,
     allow_methods=["*"],
