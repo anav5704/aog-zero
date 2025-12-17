@@ -26,7 +26,7 @@ from models.database import (
 
 
 def generate_apu_sensor_data_at_degradation(
-    samples=100, 
+    samples=1000, 
     degradation_percent=50,  # 0=new, 100=end of life
     dt=1.0, 
     seed=42
