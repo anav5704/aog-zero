@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../../../components/ui/table";
+import RequireAuth from "../../../../components/RequireAuth";
 
 interface FlightLog {
   id: number;
@@ -183,6 +184,7 @@ export default function LogsPage() {
   };
 
   return (
+    <RequireAuth>
     <div>
       <div className="page-header">
         <h1 className="page-title">Flight Logs</h1>
@@ -298,6 +300,7 @@ export default function LogsPage() {
         </div>
       )}
     </div>
+    </RequireAuth>
   );
 }
 

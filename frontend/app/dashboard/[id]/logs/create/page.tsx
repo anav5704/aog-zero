@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import RequireAuth from "../../../../../components/RequireAuth";
 
 export default function CreateLogPage() {
   const params = useParams();
@@ -123,19 +124,20 @@ export default function CreateLogPage() {
   }
 
   return (
-    <div>
+    <RequireAuth>
+      <div>
       <div className="page-header">
-        <h1 className="page-title">Add Flight Log</h1>
+          <h1 className="page-title">Add Flight Log</h1>
       </div>
-      <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
-        Aircraft ID: {aircraftId}
-      </p>
+        <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
+          Aircraft ID: {aircraftId}
+        </p>
 
-      {error && (
-        <div className="card" style={{ color: "var(--red)", marginBottom: 16 }}>
-          {error}
-        </div>
-      )}
+        {error && (
+          <div className="card" style={{ color: "var(--red)", marginBottom: 16 }}>
+            {error}
+          </div>
+        )}
 
       <div className="card">
         <form onSubmit={handleSubmit}>
@@ -154,17 +156,10 @@ export default function CreateLogPage() {
             <input
               id="flightHours"
               type="number"
-              step="0.001"
-              min="0.001"
-              max="9999.999"
+              step="0.1"
+              min="0"
               value={flightHours}
-              onChange={(e) => {
-                const value = e.target.value;
-                // Allow empty, or valid numbers up to 4 digits with up to 3 decimals
-                if (value === '' || /^\d{0,4}(\.\d{0,3})?$/.test(value)) {
-                  setFlightHours(value);
-                }
-              }}
+              onChange={(e) => setFlightHours(e.target.value)}
               placeholder="e.g. 5.5"
               required
               style={{
@@ -177,7 +172,7 @@ export default function CreateLogPage() {
               }}
             />
             <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Must be greater than 0, max 4 digits, up to 3 decimal places
+              Enter the number of flight hours for this log entry
             </p>
           </div>
 
@@ -198,8 +193,6 @@ export default function CreateLogPage() {
               type="datetime-local"
               value={dateLogged}
               onChange={(e) => setDateLogged(e.target.value)}
-              min={minDate}
-              max={maxDate}
               style={{
                 width: "100%",
                 maxWidth: 300,
@@ -210,35 +203,36 @@ export default function CreateLogPage() {
               }}
             />
             <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Must be within the last year and not in the future
+              Leave blank to use current date and time
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: 12 }}>
-            <button
-              type="submit"
-              className="btn"
-              disabled={loading}
-              style={{
-                padding: "10px 24px",
-                borderRadius: 6,
-                opacity: loading ? 0.7 : 1,
-              }}
-            >
-              {loading ? "Creating..." : "Create Log"}
-            </button>
-            <button
-              type="button"
-              className="btn outline"
-              onClick={handleCancel}
-              disabled={loading}
-              style={{ padding: "10px 24px", borderRadius: 6 }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+            <div style={{ display: "flex", gap: 12 }}>
+              <button
+                type="submit"
+                className="btn"
+                disabled={loading}
+                style={{
+                  padding: "10px 24px",
+                  borderRadius: 6,
+                  opacity: loading ? 0.7 : 1,
+                }}
+              >
+                {loading ? "Creating..." : "Create Log"}
+              </button>
+              <button
+                type="button"
+                className="btn outline"
+                onClick={handleCancel}
+                disabled={loading}
+                style={{ padding: "10px 24px", borderRadius: 6 }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </RequireAuth>
   );
 }

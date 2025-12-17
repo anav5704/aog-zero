@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import RequireAuth from "../../components/RequireAuth";
 
 type Aircraft = {
   id: number;
@@ -145,12 +146,12 @@ export default function CrudFlightPage() {
 
   return (
     <div>
-      <div className="page-header">
+      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
         <h1 className="page-title">Aircrafts</h1>
         <button
           className="btn"
           onClick={createAircraft}
-          style={{ padding: "8px 16px", borderRadius: 6 }}
+          style={{ marginLeft: "auto", padding: "8px 16px", borderRadius: 6 }}
         >
           Create Plane
         </button>
@@ -166,12 +167,7 @@ export default function CrudFlightPage() {
             <input
               type="text"
               value={formTail}
-              onChange={(e) => {
-                // Only allow alphanumeric characters
-                const value = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
-                setFormTail(value);
-              }}
-              maxLength={8}
+              onChange={(e) => setFormTail(e.target.value)}
               placeholder="e.g. N123AB"
               style={{
                 width: "100%",
@@ -182,9 +178,6 @@ export default function CrudFlightPage() {
                 fontSize: 14,
               }}
             />
-            <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>
-              Max 8 characters, letters and numbers only
-            </div>
           </div>
           <p style={{ fontSize: 12, opacity: 0.6, margin: "0 0 16px 0" }}>
             Sensors are generated randomly on the backend.
@@ -211,21 +204,6 @@ export default function CrudFlightPage() {
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft List</div>
-          <div style={{ marginLeft: "auto" }}>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by tail number..."
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "1px solid rgba(0,0,0,0.1)",
-                fontSize: 13,
-                width: 200,
-              }}
-            />
-          </div>
         </div>
       </section>
 
@@ -233,21 +211,21 @@ export default function CrudFlightPage() {
         <div className="card">Loading aircrafts…</div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          {filteredAircrafts.length === 0 ? (
+          {aircrafts.length === 0 ? (
             <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>
-              {searchQuery ? "No aircrafts match your search." : "No aircrafts found."}
+              No aircrafts found.
             </div>
           ) : (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ backgroundColor: "rgba(0,0,0,0.02)" }}>
+                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>ID</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Tail Number</th>
-                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Model</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredAircrafts.map((a, index) => (
+                {aircrafts.map((a, index) => (
                   <tr
                     key={a.id}
                     style={{
@@ -255,8 +233,8 @@ export default function CrudFlightPage() {
                       borderBottom: "1px solid rgba(0,0,0,0.05)",
                     }}
                   >
+                    <td style={{ padding: "12px 16px", fontFamily: "monospace" }}>{a.id}</td>
                     <td style={{ padding: "12px 16px" }}>{a.tail_number}</td>
-                    <td style={{ padding: "12px 16px" }}>{a.model || "—"}</td>
                     <td style={{ padding: "12px 16px" }}>
                       <button
                         className="btn outline"

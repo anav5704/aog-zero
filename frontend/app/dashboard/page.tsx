@@ -5,6 +5,7 @@ import AircraftCard, { Aircraft } from "../../components/AircraftCard";
 
 type HealthFilter = "all" | "healthy" | "degrading" | "faulty";
 type SortOrder = "asc" | "desc" | "none";
+import RequireAuth from "../../components/RequireAuth";
 
 export default function DashboardPage() {
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
@@ -73,7 +74,7 @@ export default function DashboardPage() {
       },
     ]);
 
-    setError("Unable to reach backend – showing sample data.");
+    setError("Unable to reach backend, showing sample data.");
     setLoading(false);
   }
 
@@ -111,121 +112,28 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <div className="page-header">
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <h1 className="page-title">Dashboard</h1>
       </div>
 
       <section style={{ marginBottom: 18 }}>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
-            <label style={{ fontSize: 12, opacity: 0.7 }}>Filter:</label>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <button
-                onClick={() => setHealthFilter("all")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: healthFilter === "all" ? "2px solid #333" : "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 12,
-                  cursor: "pointer",
-                  background: healthFilter === "all" ? "#f0f0f0" : "white",
-                  fontWeight: healthFilter === "all" ? 600 : 400,
-                }}
-              >
-                All
-              </button>
-              <button
-                onClick={() => setHealthFilter("healthy")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: healthFilter === "healthy" ? "2px solid #22c55e" : "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 12,
-                  cursor: "pointer",
-                  background: healthFilter === "healthy" ? "#dcfce7" : "white",
-                  fontWeight: healthFilter === "healthy" ? 600 : 400,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e" }} />
-                Healthy
-              </button>
-              <button
-                onClick={() => setHealthFilter("degrading")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: healthFilter === "degrading" ? "2px solid #eab308" : "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 12,
-                  cursor: "pointer",
-                  background: healthFilter === "degrading" ? "#fef9c3" : "white",
-                  fontWeight: healthFilter === "degrading" ? 600 : 400,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#eab308" }} />
-                Degrading
-              </button>
-              <button
-                onClick={() => setHealthFilter("faulty")}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 6,
-                  border: healthFilter === "faulty" ? "2px solid #ef4444" : "1px solid rgba(0,0,0,0.1)",
-                  fontSize: 12,
-                  cursor: "pointer",
-                  background: healthFilter === "faulty" ? "#fee2e2" : "white",
-                  fontWeight: healthFilter === "faulty" ? 600 : 400,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444" }} />
-                Faulty
-              </button>
-            </div>
-            <label style={{ fontSize: 12, opacity: 0.7, marginLeft: 8 }}>Sort:</label>
-            <select
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid rgba(0,0,0,0.1)",
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              <option value="none">Default</option>
-              <option value="desc">Health ↓</option>
-              <option value="asc">Health ↑</option>
-            </select>
-          </div>
         </div>
       </section>
 
-      {loading ? (
-        <div className="card">Loading aircrafts…</div>
-      ) : error ? (
-        <div className="card" style={{ color: "var(--red)" }}>
-          {error}
-        </div>
-      ) : null}
+        {loading ? (
+          <div className="card">Loading aircrafts…</div>
+        ) : error ? (
+          <div className="card" style={{ color: "var(--red)" }}>
+            {error}
+          </div>
+        ) : null}
 
       <section className="stats-grid">
-        {filteredAndSortedAircrafts.length === 0 ? (
-          <div className="card">No aircrafts match the selected filter.</div>
-        ) : (
-          filteredAndSortedAircrafts.map((a) => (
-            <AircraftCard key={a.id} aircraft={a} />
-          ))
-        )}
+        {aircrafts.map((a) => (
+          <AircraftCard key={a.id} aircraft={a} />
+        ))}
       </section>
 
       
