@@ -12,22 +12,16 @@ from models.database import (
 )
 from config import Config
 
+# ensure we create the same number of sensors the model expects
+EXPECTED_SENSOR_COUNT = 7
+
 def generate_sensor_value(sensor_type, is_normal=True):
-    """
-    Return a realistic float value for a given sensor_type.
-    Handles common sensor type names (case-insensitive):
-      - temperature -> degrees C (10..90)
-      - pressure -> bar/kPa (0.5..8)
-      - rpm -> rotations per minute (1000..6000)
-      - vibration -> g or mm/s (0..5)
-      - fuel -> percent (0..100)
-      - default -> 0..100
-    """
     name = (sensor_type.name if hasattr(sensor_type, "name") else str(sensor_type)).upper()
     jitter = lambda base, span: round(base + random.uniform(-span, span), 2)
 
-    if "TEMP" in name or "TEMPERATURE" in name or "C" in name and "TEMP" in name:
-        return jitter(65 if is_normal else 85, 5)  # operating temp
+    # simple realistic ranges for common sensor types
+    if "TEMP" in name or "TEMPERATURE" in name:
+        return jitter(65 if is_normal else 85, 5)
     if "PRESS" in name or "BAR" in name:
         return jitter(5.0 if is_normal else 7.0, 0.4)
     if "RPM" in name:
@@ -35,17 +29,12 @@ def generate_sensor_value(sensor_type, is_normal=True):
     if "VIB" in name or "VIBRATION" in name:
         return jitter(0.8 if is_normal else 3.0, 0.5)
     if "FUEL" in name:
-        return round(random.uniform(15, 100) if is_normal else random.uniform(0, 15), 1)
+        return round(random.uniform(20, 100) if is_normal else random.uniform(0, 20), 1)
     # fallback
-    return round(random.uniform(0, 100), 2)
+    return round(random.uniform(10, 90), 2)
 
 
 def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, include_readings: bool = False):
-    """
-    Quickly seed the database with num_companies companies and one aircraft each.
-    If include_readings is True, generate readings_per_sensor readings per sensor around
-    each aircraft log timestamp. Each aircraft will now have multiple logs.
-    """
     engine = init_db(Config.DATABASE_URL)
     session = get_session(engine)
 
@@ -62,6 +51,8 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
         if include_readings:
             print(f"Generating {readings_per_sensor} readings per sensor per log")
         print("=" * 60)
+
+        sensor_type_list = list(SensorType)
 
         for i in range(num_companies):
             name = company_names[i % len(company_names)] + f" #{i+1}"
@@ -81,9 +72,10 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
             session.add(apu)
             session.flush()
 
-            # add sensors
+            # create exactly EXPECTED_SENSOR_COUNT sensors for the APU
             sensors = []
-            for sensor_type in SensorType:
+            for si in range(EXPECTED_SENSOR_COUNT):
+                sensor_type = sensor_type_list[si % len(sensor_type_list)]
                 sensor = PartSensor(part_id=apu.id, sensor_type=sensor_type)
                 session.add(sensor)
                 sensors.append(sensor)
@@ -91,10 +83,7 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
 
             # create multiple logs per aircraft (2..6 logs)
             logs_count = random.randint(2, 6)
-            log_times = []
-            # spread logs backwards in time
             for li in range(logs_count):
-                # space logs by 1..3 days and random hours
                 days_back = (logs_count - li) * random.randint(1, 3)
                 hours_back = random.randint(0, 23)
                 log_time = datetime.utcnow() - timedelta(days=days_back, hours=hours_back)
@@ -106,20 +95,20 @@ def seed_compact_database(num_companies=10, readings_per_sensor: int = 30, inclu
                 )
                 session.add(log)
                 session.flush()
-                log_times.append(log_time)
 
-                # optionally generate readings for each log
+                # generate readings for each sensor for this log
                 if include_readings and sensors:
                     readings = []
                     window = timedelta(minutes=30)
                     start = log_time - window
+                    # spacing timestamps across the window
                     if readings_per_sensor > 1:
                         step = (window * 2) / (readings_per_sensor - 1)
                     else:
                         step = timedelta(seconds=0)
 
                     for sensor in sensors:
-                        is_normal = random.random() > 0.05  # 95% normal
+                        is_normal = random.random() > 0.05  # small chance of anomaly
                         for r in range(readings_per_sensor):
                             ts = start + step * r
                             value = generate_sensor_value(sensor.sensor_type, is_normal=is_normal)

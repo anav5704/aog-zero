@@ -1,13 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { withAuth } from "@workos-inc/authkit-nextjs";
 
-export default async function Home() {
-  const { user } = await withAuth({ ensureSignedIn: true });
-
-  if (user) {
-    redirect("/dashboard");
-  }
+export default function Home() {
+  redirect("/dashboard");
 
   return (
     <main
@@ -20,8 +15,7 @@ export default async function Home() {
         padding: "24px",
       }}
     >
-      {/*@ts-expect-error: testing auth*/}
-      <p>Welcome back{user.firstName && `, ${user.firstName}`}</p>
+
       <div
         style={{
           maxWidth: 520,

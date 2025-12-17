@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../app/globals.css";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { AuthKitProvider } from '@workos-inc/authkit-nextjs/components';
 import { Toaster } from "sonner";
 
 const geistSans = Geist({
@@ -31,15 +30,17 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+<<<<<<< HEAD
        <AuthKitProvider>
         <Toaster richColors position="bottom-right" />
+=======
+        <Toaster richColors position="top-right" />
+>>>>>>> f967e21ddfdc47e1a98277ba513d5d35d6e3ea5a
         <Navbar />
         <div className="app-container">
           <Sidebar />
           <main className="content">{children}</main>
-        </div> 
-        </AuthKitProvider> 
-
+        </div>
       </body>
     </html>
   );
