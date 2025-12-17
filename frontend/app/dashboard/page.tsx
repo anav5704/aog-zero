@@ -80,7 +80,7 @@ export default function DashboardPage() {
   return (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        <h1 style={{ marginTop: 0, fontSize: 48, fontWeight: 800 }}>Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
       </div>
 
       <section style={{ marginBottom: 18 }}>

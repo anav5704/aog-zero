@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   ApuChartPanel,
   ApuData,
@@ -19,8 +20,10 @@ export default function SensorsPage() {
   const aircraftId = params.id as string;
 
   const [data, setData] = useState<SensorApiResponse | null>(null);
+  const [importedData, setImportedData] = useState<ApuData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const base =
     (process.env.NEXT_PUBLIC_API_URL
@@ -110,9 +113,225 @@ export default function SensorsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aircraftId]);
 
+  // Export all sensor readings to CSV
+  const exportToCSV = () => {
+    if (!data || data.apus.length === 0) {
+      toast.error("No sensor data to export");
+      return;
+    }
+
+    // Collect all readings with their sensor types
+    const allReadings: { timestamp: string; sensorType: string; value: number; apuSerial: string }[] = [];
+
+    // Collect from main data
+    data.apus.forEach((apu) => {
+      apu.sensors.forEach((sensor) => {
+        sensor.readings.forEach((reading) => {
+          allReadings.push({
+            timestamp: reading.timestamp,
+            sensorType: sensor.type,
+            value: reading.value,
+            apuSerial: apu.serial_number,
+          });
+        });
+      });
+    });
+
+    // Collect from imported data
+    importedData.forEach((apu) => {
+      apu.sensors.forEach((sensor) => {
+        sensor.readings.forEach((reading) => {
+          allReadings.push({
+            timestamp: reading.timestamp,
+            sensorType: sensor.type,
+            value: reading.value,
+            apuSerial: apu.serial_number,
+          });
+        });
+      });
+    });
+
+    // Get unique sensor types for columns
+    const sensorTypes = [...new Set(allReadings.map((r) => r.sensorType))].sort();
+
+    // Group readings by timestamp
+    const timestampMap = new Map<string, Map<string, number>>();
+    allReadings.forEach((reading) => {
+      if (!timestampMap.has(reading.timestamp)) {
+        timestampMap.set(reading.timestamp, new Map());
+      }
+      timestampMap.get(reading.timestamp)!.set(reading.sensorType, reading.value);
+    });
+
+    // Sort timestamps
+    const sortedTimestamps = [...timestampMap.keys()].sort();
+
+    // Build CSV
+    const rows: string[] = [];
+    rows.push(["timestamp", ...sensorTypes].join(","));
+
+    sortedTimestamps.forEach((timestamp) => {
+      const values = timestampMap.get(timestamp)!;
+      const row = [
+        `"${timestamp}"`,
+        ...sensorTypes.map((type) => values.has(type) ? values.get(type)!.toString() : ""),
+      ];
+      rows.push(row.join(","));
+    });
+
+    const csvContent = rows.join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sensor_data_aircraft_${aircraftId}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("Sensor data exported to CSV successfully!");
+  };
+
+  // Import CSV and add readings
+  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split("\n").filter((line) => line.trim());
+        
+        if (lines.length < 2) {
+          toast.error("CSV file is empty or has no data rows");
+          return;
+        }
+
+        // Parse CSV values (handle quoted strings)
+        const parseCSVLine = (line: string): string[] => {
+          const result: string[] = [];
+          let current = "";
+          let inQuotes = false;
+          
+          for (const char of line) {
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === "," && !inQuotes) {
+              result.push(current.trim());
+              current = "";
+            } else {
+              current += char;
+            }
+          }
+          result.push(current.trim());
+          return result;
+        };
+
+        // Parse header to get sensor types (columns after timestamp)
+        const headerCols = parseCSVLine(lines[0]);
+        if (headerCols.length < 2 || headerCols[0].toLowerCase() !== "timestamp") {
+          toast.error("CSV must have 'timestamp' as first column, followed by sensor type columns");
+          return;
+        }
+
+        const sensorTypes = headerCols.slice(1); // All columns after timestamp are sensor types
+
+        // Group readings by sensor type
+        const sensorMap = new Map<string, { id: number; type: string; readings: { timestamp: string; value: number }[] }>();
+        let importedCount = 0;
+
+        sensorTypes.forEach((type, idx) => {
+          sensorMap.set(type, {
+            id: 2000 + idx,
+            type: type,
+            readings: [],
+          });
+        });
+
+        // Parse data rows
+        for (let i = 1; i < lines.length; i++) {
+          const values = parseCSVLine(lines[i]);
+          if (values.length < 2) continue;
+
+          const timestamp = values[0];
+          if (!timestamp) continue;
+
+          // Each column after timestamp is a sensor value
+          for (let j = 1; j < values.length && j <= sensorTypes.length; j++) {
+            const valueStr = values[j];
+            if (!valueStr) continue;
+
+            const value = parseFloat(valueStr);
+            if (isNaN(value)) continue;
+
+            const sensorType = sensorTypes[j - 1];
+            sensorMap.get(sensorType)!.readings.push({ timestamp, value });
+            importedCount++;
+          }
+        }
+
+        // Filter out sensors with no readings
+        const sensorsWithData = Array.from(sensorMap.values()).filter((s) => s.readings.length > 0);
+
+        if (sensorsWithData.length === 0) {
+          toast.error("No valid sensor data found in CSV");
+          return;
+        }
+
+        // Create APU data for imported sensors
+        const newApuData: ApuData = {
+          id: Date.now(),
+          serial_number: `Imported Dataset`,
+          sensors: sensorsWithData,
+        };
+
+        setImportedData((prev) => [...prev, newApuData]);
+        toast.success(`Imported ${importedCount} readings for ${sensorsWithData.length} sensor type(s)`);
+      } catch (err) {
+        toast.error("Failed to parse CSV file");
+        console.error(err);
+      }
+    };
+
+    reader.readAsText(file);
+    // Reset input so same file can be imported again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const clearImportedData = () => {
+    setImportedData([]);
+    toast.success("Imported data cleared");
+  };
+
   return (
     <div>
-      <h1 style={{ marginTop: 0, marginBottom: 4 }}>Sensor Data</h1>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+        <h1 className="page-title">Sensor Data</h1>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            type="file"
+            accept=".csv"
+            ref={fileInputRef}
+            onChange={handleFileImport}
+            style={{ display: "none" }}
+          />
+          <button
+            className="btn outline"
+            onClick={() => fileInputRef.current?.click()}
+            style={{ padding: "8px 16px", borderRadius: 6 }}
+          >
+            Import CSV
+          </button>
+          <button
+            className="btn"
+            onClick={exportToCSV}
+            style={{ padding: "8px 16px", borderRadius: 6 }}
+          >
+            Export CSV
+          </button>
+        </div>
+      </div>
       {data?.model && (
         <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
           Model: {data.model}
@@ -135,10 +354,28 @@ export default function SensorsPage() {
 
       {!loading && data && (
         <>
-          {data.apus.length === 0 ? (
+          {data.apus.length === 0 && importedData.length === 0 ? (
             <div className="card">No APUs found for this aircraft.</div>
           ) : (
-            data.apus.map((apu) => <ApuChartPanel key={apu.id} apu={apu} />)
+            <>
+              {data.apus.map((apu) => <ApuChartPanel key={apu.id} apu={apu} />)}
+              
+              {importedData.length > 0 && (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32, marginBottom: 16 }}>
+                    <h2 style={{ margin: 0, fontSize: 18 }}>Imported Data</h2>
+                    <button
+                      className="btn outline"
+                      onClick={clearImportedData}
+                      style={{ padding: "6px 12px", borderRadius: 6, fontSize: 12 }}
+                    >
+                      Clear Imported
+                    </button>
+                  </div>
+                  {importedData.map((apu) => <ApuChartPanel key={`imported-${apu.id}`} apu={apu} />)}
+                </>
+              )}
+            </>
           )}
         </>
       )}

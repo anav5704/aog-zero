@@ -30,7 +30,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+<<<<<<< HEAD
+       <AuthKitProvider>
+        <Toaster richColors position="bottom-right" />
+=======
         <Toaster richColors position="top-right" />
+>>>>>>> f967e21ddfdc47e1a98277ba513d5d35d6e3ea5a
         <Navbar />
         <div className="app-container">
           <Sidebar />

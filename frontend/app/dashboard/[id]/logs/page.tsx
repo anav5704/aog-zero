@@ -161,9 +161,20 @@ export default function LogsPage() {
     const wb = XLSX.utils.book_new();
     
     const logsSheet = XLSX.utils.json_to_sheet(logData);
+    // Set column widths for logs sheet
+    logsSheet["!cols"] = [
+      { wch: 15 },  // Log ID
+      { wch: 20 },  // Date Logged
+      { wch: 15 },  // Flight Hours
+    ];
     XLSX.utils.book_append_sheet(wb, logsSheet, "Flight Logs");
     
     const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+    // Set column widths for summary sheet
+    summarySheet["!cols"] = [
+      { wch: 20 },  // Metric
+      { wch: 20 },  // Value
+    ];
     XLSX.utils.book_append_sheet(wb, summarySheet, "Summary");
 
     // Download file
@@ -174,7 +185,7 @@ export default function LogsPage() {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <h1 style={{ margin: 0 }}>Flight Logs</h1>
+        <h1 className="page-title">Flight Logs</h1>
         {!loading && data && sortedLogs.length > 0 && (
           <button
             onClick={exportToExcel}
