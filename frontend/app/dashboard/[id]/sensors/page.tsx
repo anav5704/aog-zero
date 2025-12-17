@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ApuChartPanel,
   ApuData,
 } from "../../../../components/ui/sensor-chart";
-import RequireAuth from "../../../../components/RequireAuth";
+import { useAuth } from "../../../../components/AuthProvider";
 import LoadingScreen from "../../../../components/LoadingScreen";
 
 interface SensorApiResponse {
@@ -18,6 +18,8 @@ interface SensorApiResponse {
 }
 
 export default function SensorsPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const params = useParams();
   const aircraftId = params.id as string;
 
@@ -30,6 +32,13 @@ export default function SensorsPage() {
     (process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "")
       : "") || "http://localhost:8000";
+
+  // Protect route - redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
 
   async function fetchSensorData() {
     setLoading(true);
@@ -109,9 +118,11 @@ export default function SensorsPage() {
   }
 
   useEffect(() => {
-    fetchSensorData();
+    if (user) {
+      fetchSensorData();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aircraftId]);
+  }, [aircraftId, user]);
 
   // Export all sensor readings to CSV
   const exportToCSV = () => {
@@ -354,12 +365,17 @@ export default function SensorsPage() {
     toast.success("Imported data cleared");
   };
 
-  if (loading) {
+  // Show loading screen while checking auth or loading data
+  if (authLoading || loading) {
     return <LoadingScreen message="Loading sensor data..." />;
   }
 
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
+  }
+
   return (
-    <RequireAuth>
     <div>
       <div className="page-header">
         <h1 className="page-title">Sensor Data</h1>
@@ -427,7 +443,6 @@ export default function SensorsPage() {
         </>
       )}
     </div>
-    </RequireAuth>
   );
 }
 

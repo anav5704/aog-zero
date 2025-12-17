@@ -32,8 +32,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      
+      // Set or clear auth cookie based on user state
+      if (nextUser) {
+        try {
+          const token = await nextUser.getIdToken();
+          document.cookie = `firebase-auth-token=${token}; path=/; max-age=3600; SameSite=Lax`;
+        } catch (error) {
+          console.error("Failed to get ID token", error);
+        }
+      } else {
+        // Clear cookie on logout
+        document.cookie = "firebase-auth-token=; path=/; max-age=0";
+      }
+      
       setLoading(false);
     });
 
@@ -55,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     setLoading(true);
     try {
+      // Clear auth cookie first
+      document.cookie = "firebase-auth-token=; path=/; max-age=0";
       await signOut(auth);
       // Redirect to login after successful sign out
       window.location.href = "/login";

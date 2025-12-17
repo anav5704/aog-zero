@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useAuth } from "../../components/AuthProvider";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
 import LoadingScreen from "../../components/LoadingScreen";
 
@@ -18,15 +20,27 @@ interface FleetSummary {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function DashboardPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [fleetSummary, setFleetSummary] = useState<FleetSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<"urgency-high" | "urgency-low" | "health-low" | "health-high" | "name">("urgency-high");
   const [filter, setFilter] = useState<"all" | "critical" | "urgent" | "warning" | "monitor" | "healthy">("all");
 
+  // Protect route - redirect to login if not authenticated
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
+    if (user) {
+      fetchData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const fetchData = async () => {
     try {
@@ -119,8 +133,14 @@ export default function DashboardPage() {
     }
   });
 
-  if (loading) {
+  // Show loading screen while checking auth or loading data
+  if (authLoading || loading) {
     return <LoadingScreen message="Loading fleet data..." />;
+  }
+
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
   }
 
   return (

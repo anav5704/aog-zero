@@ -1,14 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import RequireAuth from "../../../../../components/RequireAuth";
+import { useAuth } from "../../../../../components/AuthProvider";
+import LoadingScreen from "../../../../../components/LoadingScreen";
 
 export default function CreateLogPage() {
+  const { user, loading: authLoading } = useAuth();
   const params = useParams();
   const router = useRouter();
   const aircraftId = params.id as string;
+
+  // Protect route - redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
 
   // Initialize date with current datetime
   const now = new Date();
@@ -121,15 +130,24 @@ export default function CreateLogPage() {
     router.back();
   }
 
+  // Show loading screen while checking auth
+  if (authLoading) {
+    return <LoadingScreen message="Loading..." />;
+  }
+
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
+  }
+
   return (
-    <RequireAuth>
-      <div>
+    <div>
       <div className="page-header">
-          <h1 className="page-title">Add Flight Log</h1>
+        <h1 className="page-title">Add Flight Log</h1>
       </div>
-        <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
-          Aircraft ID: {aircraftId}
-        </p>
+      <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
+        Aircraft ID: {aircraftId}
+      </p>
 
       <div className="card">
         <form onSubmit={handleSubmit}>
@@ -199,32 +217,31 @@ export default function CreateLogPage() {
             </p>
           </div>
 
-            <div style={{ display: "flex", gap: 12 }}>
-              <button
-                type="submit"
-                className="btn"
-                disabled={loading}
-                style={{
-                  padding: "10px 24px",
-                  borderRadius: 6,
-                  opacity: loading ? 0.7 : 1,
-                }}
-              >
-                {loading ? "Creating..." : "Create Log"}
-              </button>
-              <button
-                type="button"
-                className="btn outline"
-                onClick={handleCancel}
-                disabled={loading}
-                style={{ padding: "10px 24px", borderRadius: 6 }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
+          <div style={{ display: "flex", gap: 12 }}>
+            <button
+              type="submit"
+              className="btn"
+              disabled={loading}
+              style={{
+                padding: "10px 24px",
+                borderRadius: 6,
+                opacity: loading ? 0.7 : 1,
+              }}
+            >
+              {loading ? "Creating..." : "Create Log"}
+            </button>
+            <button
+              type="button"
+              className="btn outline"
+              onClick={handleCancel}
+              disabled={loading}
+              style={{ padding: "10px 24px", borderRadius: 6 }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
-    </RequireAuth>
+    </div>
   );
 }

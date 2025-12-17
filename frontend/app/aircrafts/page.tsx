@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import RequireAuth from "../../components/RequireAuth";
+import { useAuth } from "../../components/AuthProvider";
 import LoadingScreen from "../../components/LoadingScreen";
 
 type Aircraft = {
@@ -19,6 +19,7 @@ const sampleAircrafts: Aircraft[] = [
 ];
 
 export default function CrudFlightPage() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +32,13 @@ export default function CrudFlightPage() {
   const base =
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "") : "") ||
     "http://localhost:8000";
+
+  // Protect route - redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
 
   async function fetchAircrafts() {
     setLoading(true);
@@ -58,9 +66,11 @@ export default function CrudFlightPage() {
   }
 
   useEffect(() => {
-    fetchAircrafts();
+    if (user) {
+      fetchAircrafts();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user]);
 
   function createAircraft() {
     setFormTail("");
@@ -145,8 +155,14 @@ export default function CrudFlightPage() {
     );
   }, [aircrafts, searchQuery]);
 
-  if (loading) {
+  // Show loading screen while checking auth or loading data
+  if (authLoading || loading) {
     return <LoadingScreen message="Loading aircrafts..." />;
+  }
+
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
   }
 
   return (

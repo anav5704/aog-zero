@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import {
@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../../../components/ui/table";
-import RequireAuth from "../../../../components/RequireAuth";
+import { useAuth } from "../../../../components/AuthProvider";
 import LoadingScreen from "../../../../components/LoadingScreen";
 
 interface FlightLog {
@@ -29,6 +29,8 @@ interface LogsApiResponse {
 }
 
 export default function LogsPage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const params = useParams();
   const aircraftId = params.id as string;
 
@@ -43,6 +45,13 @@ export default function LogsPage() {
     (process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "")
       : "") || "http://localhost:8000";
+
+  // Protect route - redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
 
   async function fetchLogs() {
     setLoading(true);
@@ -79,9 +88,11 @@ export default function LogsPage() {
   }
 
   useEffect(() => {
-    fetchLogs();
+    if (user) {
+      fetchLogs();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aircraftId]);
+  }, [aircraftId, user]);
 
   // Sort logs
   const sortedLogs = data?.logs
@@ -182,12 +193,17 @@ export default function LogsPage() {
     toast.success("Logs exported to Excel successfully!");
   };
 
-  if (loading) {
+  // Show loading screen while checking auth or loading data
+  if (authLoading || loading) {
     return <LoadingScreen message="Loading flight logs..." />;
   }
 
+  // Don't render anything if user is not authenticated (will redirect)
+  if (!user) {
+    return null;
+  }
+
   return (
-    <RequireAuth>
     <div>
       <div className="page-header">
         <h1 className="page-title">Flight Logs</h1>
@@ -295,7 +311,6 @@ export default function LogsPage() {
         </div>
       )}
     </div>
-    </RequireAuth>
   );
 }
 
