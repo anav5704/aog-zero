@@ -56,10 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       await signOut(auth);
+      // Redirect to login after successful sign out
+      window.location.href = "/login";
     } catch (error) {
       console.error("Failed to sign out", error);
       toast.error("Sign-out failed. Please try again.");
-    } finally {
       setLoading(false);
     }
   }, []);
