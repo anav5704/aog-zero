@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "../../../../components/ui/table";
 import RequireAuth from "../../../../components/RequireAuth";
+import LoadingScreen from "../../../../components/LoadingScreen";
 
 interface FlightLog {
   id: number;
@@ -33,7 +34,6 @@ export default function LogsPage() {
 
   const [data, setData] = useState<LogsApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<"date_logged" | "flight_hours">(
     "date_logged"
   );
@@ -46,7 +46,6 @@ export default function LogsPage() {
 
   async function fetchLogs() {
     setLoading(true);
-    setError(null);
 
     const urls = [
       `${base}/aircrafts/${aircraftId}/logs`,
@@ -75,7 +74,7 @@ export default function LogsPage() {
     };
 
     setData(sampleData);
-    setError("Unable to reach backend – showing sample data.");
+    toast.error("Unable to reach backend – showing sample data.");
     setLoading(false);
   }
 
@@ -183,12 +182,16 @@ export default function LogsPage() {
     toast.success("Logs exported to Excel successfully!");
   };
 
+  if (loading) {
+    return <LoadingScreen message="Loading flight logs..." />;
+  }
+
   return (
     <RequireAuth>
     <div>
       <div className="page-header">
         <h1 className="page-title">Flight Logs</h1>
-        {!loading && data && sortedLogs.length > 0 && (
+        {data && sortedLogs.length > 0 && (
           <button
             onClick={exportToExcel}
             className="btn"
@@ -241,15 +244,7 @@ export default function LogsPage() {
         </div>
       </section>
 
-      {loading ? (
-        <div className="card">Loading flight logs…</div>
-      ) : error ? (
-        <div className="card" style={{ color: "var(--red)" }}>
-          {error}
-        </div>
-      ) : null}
-
-      {!loading && data && (
+      {data && (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           {sortedLogs.length === 0 ? (
             <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>

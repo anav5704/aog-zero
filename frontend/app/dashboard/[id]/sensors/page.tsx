@@ -8,6 +8,7 @@ import {
   ApuData,
 } from "../../../../components/ui/sensor-chart";
 import RequireAuth from "../../../../components/RequireAuth";
+import LoadingScreen from "../../../../components/LoadingScreen";
 
 interface SensorApiResponse {
   aircraft_id: number;
@@ -23,7 +24,6 @@ export default function SensorsPage() {
   const [data, setData] = useState<SensorApiResponse | null>(null);
   const [importedData, setImportedData] = useState<ApuData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const base =
@@ -33,7 +33,6 @@ export default function SensorsPage() {
 
   async function fetchSensorData() {
     setLoading(true);
-    setError(null);
 
     const urls = [
       `${base}/aircrafts/${aircraftId}/sensors`,
@@ -105,7 +104,7 @@ export default function SensorsPage() {
     };
 
     setData(sampleData);
-    setError("Unable to reach backend – showing sample data.");
+    toast.error("Unable to reach backend – showing sample data.");
     setLoading(false);
   }
 
@@ -355,6 +354,10 @@ export default function SensorsPage() {
     toast.success("Imported data cleared");
   };
 
+  if (loading) {
+    return <LoadingScreen message="Loading sensor data..." />;
+  }
+
   return (
     <RequireAuth>
     <div>
@@ -396,15 +399,7 @@ export default function SensorsPage() {
         </div>
       </section>
 
-      {loading ? (
-        <div className="card">Loading sensor data…</div>
-      ) : error ? (
-        <div className="card" style={{ color: "var(--red)" }}>
-          {error}
-        </div>
-      ) : null}
-
-      {!loading && data && (
+      {data && (
         <>
           {data.apus.length === 0 && importedData.length === 0 ? (
             <div className="card">No APUs found for this aircraft.</div>

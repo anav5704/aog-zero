@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import RequireAuth from "../../components/RequireAuth";
+import LoadingScreen from "../../components/LoadingScreen";
 
 type Aircraft = {
   id: number;
@@ -144,14 +145,18 @@ export default function CrudFlightPage() {
     );
   }, [aircrafts, searchQuery]);
 
+  if (loading) {
+    return <LoadingScreen message="Loading aircrafts..." />;
+  }
+
   return (
     <div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
+      <div className="page-header">
         <h1 className="page-title">Aircrafts</h1>
         <button
           className="btn"
           onClick={createAircraft}
-          style={{ marginLeft: "auto", padding: "8px 16px", borderRadius: 6 }}
+          style={{ padding: "8px 16px", borderRadius: 6 }}
         >
           Create Plane
         </button>
@@ -159,7 +164,7 @@ export default function CrudFlightPage() {
 
       {showCreateDropdown && (
         <div className="card" style={{ marginBottom: 24 }}>
-          <h3 style={{ marginTop: 0, marginBottom: 16 }}>New Aircraft</h3>
+          <h3 style={{ marginTop: 0, marginBottom: 16, fontSize: 18, fontWeight: 600 }}>New Aircraft</h3>
           <div style={{ marginBottom: 16 }}>
             <label style={{ display: "block", fontSize: 12, opacity: 0.7, marginBottom: 4 }}>
               Tail Number
@@ -207,50 +212,46 @@ export default function CrudFlightPage() {
         </div>
       </section>
 
-      {loading ? (
-        <div className="card">Loading aircrafts…</div>
-      ) : (
-        <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          {aircrafts.length === 0 ? (
-            <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>
-              No aircrafts found.
-            </div>
-          ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ backgroundColor: "rgba(0,0,0,0.02)" }}>
-                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>ID</th>
-                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Tail Number</th>
-                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Actions</th>
+      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+        {aircrafts.length === 0 ? (
+          <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>
+            No aircrafts found.
+          </div>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ backgroundColor: "rgba(0,0,0,0.02)" }}>
+                <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Tail Number</th>
+                <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Model</th>
+                <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {aircrafts.map((a, index) => (
+                <tr
+                  key={a.id}
+                  style={{
+                    backgroundColor: index % 2 === 0 ? "transparent" : "rgba(0,0,0,0.01)",
+                    borderBottom: "1px solid rgba(0,0,0,0.05)",
+                  }}
+                >
+                  <td style={{ padding: "12px 16px", fontFamily: "monospace" }}>{a.tail_number}</td>
+                  <td style={{ padding: "12px 16px" }}>{a.model || "—"}</td>
+                  <td style={{ padding: "12px 16px" }}>
+                    <button
+                      className="btn outline"
+                      onClick={() => addLog(a.id)}
+                      style={{ padding: "4px 10px", fontSize: 12, borderRadius: 4 }}
+                    >
+                      Add Log
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {aircrafts.map((a, index) => (
-                  <tr
-                    key={a.id}
-                    style={{
-                      backgroundColor: index % 2 === 0 ? "transparent" : "rgba(0,0,0,0.01)",
-                      borderBottom: "1px solid rgba(0,0,0,0.05)",
-                    }}
-                  >
-                    <td style={{ padding: "12px 16px", fontFamily: "monospace" }}>{a.id}</td>
-                    <td style={{ padding: "12px 16px" }}>{a.tail_number}</td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <button
-                        className="btn outline"
-                        onClick={() => addLog(a.id)}
-                        style={{ padding: "4px 10px", fontSize: 12, borderRadius: 4 }}
-                      >
-                        Add Log
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      )}
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

@@ -23,7 +23,6 @@ export default function CreateLogPage() {
   const [flightHours, setFlightHours] = useState("");
   const [dateLogged, setDateLogged] = useState(defaultDateTime);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const base =
     (process.env.NEXT_PUBLIC_API_URL
@@ -33,10 +32,9 @@ export default function CreateLogPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     if (!flightHours || isNaN(parseFloat(flightHours))) {
-      setError("Please enter valid flight hours");
+      toast.error("Please enter valid flight hours");
       setLoading(false);
       return;
     }
@@ -45,13 +43,13 @@ export default function CreateLogPage() {
 
     // Validate: max 4 digits before decimal
     if (parsedHours >= 10000) {
-      setError("Flight hours cannot exceed 9999");
+      toast.error("Flight hours cannot exceed 9999");
       setLoading(false);
       return;
     }
 
     if (parsedHours <= 0) {
-      setError("Flight hours must be greater than 0");
+      toast.error("Flight hours must be greater than 0");
       setLoading(false);
       return;
     }
@@ -67,13 +65,13 @@ export default function CreateLogPage() {
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
       if (logDate > now) {
-        setError("Date cannot be in the future");
+        toast.error("Date cannot be in the future");
         setLoading(false);
         return;
       }
 
       if (logDate < oneYearAgo) {
-        setError("Date must be within the last year");
+        toast.error("Date must be within the last year");
         setLoading(false);
         return;
       }
@@ -132,12 +130,6 @@ export default function CreateLogPage() {
         <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
           Aircraft ID: {aircraftId}
         </p>
-
-        {error && (
-          <div className="card" style={{ color: "var(--red)", marginBottom: 16 }}>
-            {error}
-          </div>
-        )}
 
       <div className="card">
         <form onSubmit={handleSubmit}>
