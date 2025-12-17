@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import AircraftCard, { Aircraft } from "../../components/AircraftCard";
 
-type HealthFilter = "all" | "green" | "yellow" | "red";
+type HealthFilter = "all" | "healthy" | "degrading" | "faulty";
 type SortOrder = "asc" | "desc" | "none";
 
 export default function DashboardPage() {
@@ -90,9 +90,9 @@ export default function DashboardPage() {
     if (healthFilter !== "all") {
       result = result.filter((a) => {
         const health = a.health ?? 0;
-        if (healthFilter === "green") return health >= 80;
-        if (healthFilter === "yellow") return health >= 50 && health < 80;
-        if (healthFilter === "red") return health < 50;
+        if (healthFilter === "healthy") return health >= 80;
+        if (healthFilter === "degrading") return health >= 50 && health < 80;
+        if (healthFilter === "faulty") return health < 50;
         return true;
       });
     }
@@ -111,7 +111,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <div className="page-header">
         <h1 className="page-title">Dashboard</h1>
       </div>
 
@@ -120,22 +120,76 @@ export default function DashboardPage() {
           <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft Overview</div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
             <label style={{ fontSize: 12, opacity: 0.7 }}>Filter:</label>
-            <select
-              value={healthFilter}
-              onChange={(e) => setHealthFilter(e.target.value as HealthFilter)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: 6,
-                border: "1px solid rgba(0,0,0,0.1)",
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              <option value="all">All Health</option>
-              <option value="green">Green (≥80%)</option>
-              <option value="yellow">Yellow (50-79%)</option>
-              <option value="red">Red (&lt;50%)</option>
-            </select>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <button
+                onClick={() => setHealthFilter("all")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: healthFilter === "all" ? "2px solid #333" : "1px solid rgba(0,0,0,0.1)",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  background: healthFilter === "all" ? "#f0f0f0" : "white",
+                  fontWeight: healthFilter === "all" ? 600 : 400,
+                }}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setHealthFilter("healthy")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: healthFilter === "healthy" ? "2px solid #22c55e" : "1px solid rgba(0,0,0,0.1)",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  background: healthFilter === "healthy" ? "#dcfce7" : "white",
+                  fontWeight: healthFilter === "healthy" ? 600 : 400,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e" }} />
+                Healthy
+              </button>
+              <button
+                onClick={() => setHealthFilter("degrading")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: healthFilter === "degrading" ? "2px solid #eab308" : "1px solid rgba(0,0,0,0.1)",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  background: healthFilter === "degrading" ? "#fef9c3" : "white",
+                  fontWeight: healthFilter === "degrading" ? 600 : 400,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#eab308" }} />
+                Degrading
+              </button>
+              <button
+                onClick={() => setHealthFilter("faulty")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: healthFilter === "faulty" ? "2px solid #ef4444" : "1px solid rgba(0,0,0,0.1)",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  background: healthFilter === "faulty" ? "#fee2e2" : "white",
+                  fontWeight: healthFilter === "faulty" ? 600 : 400,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444" }} />
+                Faulty
+              </button>
+            </div>
             <label style={{ fontSize: 12, opacity: 0.7, marginLeft: 8 }}>Sort:</label>
             <select
               value={sortOrder}

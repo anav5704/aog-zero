@@ -154,7 +154,7 @@ def seed_aircraft_with_degradation(session, ac_number, model, degradation_percen
     """
     Seed a single aircraft with sensor data at a specific degradation level.
     """
-    NUM_SAMPLES = 100  # Enough for feature extraction (need 50 minimum)
+    NUM_SAMPLES = 1000  # Enough for feature extraction (need 50 minimum)
     
     # Generate data at specific degradation
     data = generate_apu_sensor_data_at_degradation(

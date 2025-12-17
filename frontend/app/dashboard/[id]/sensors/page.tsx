@@ -356,7 +356,7 @@ export default function SensorsPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+      <div className="page-header">
         <h1 className="page-title">Sensor Data</h1>
         <div style={{ display: "flex", gap: 8 }}>
           <input

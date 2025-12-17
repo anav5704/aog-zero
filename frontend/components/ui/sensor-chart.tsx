@@ -69,12 +69,12 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
   const color = SENSOR_COLORS[sensor.type] || CHART_COLORS.primary;
   const label = SENSOR_LABELS[sensor.type] || sensor.type;
 
-  // Zoom state
+  // Zoom state - using numeric indices
   const [isZoomed, setIsZoomed] = useState(false);
-  const [zoomLeft, setZoomLeft] = useState<string | null>(null);
-  const [zoomRight, setZoomRight] = useState<string | null>(null);
-  const [refAreaLeft, setRefAreaLeft] = useState<string | null>(null);
-  const [refAreaRight, setRefAreaRight] = useState<string | null>(null);
+  const [zoomLeft, setZoomLeft] = useState<number | null>(null);
+  const [zoomRight, setZoomRight] = useState<number | null>(null);
+  const [refAreaLeft, setRefAreaLeft] = useState<number | null>(null);
+  const [refAreaRight, setRefAreaRight] = useState<number | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
 
   // Format data for recharts
@@ -84,6 +84,7 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
       ? new Date(reading.timestamp).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
+          second: "2-digit",
         })
       : "",
     value: reading.value,
@@ -94,13 +95,8 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
   const getZoomedData = () => {
     if (!isZoomed || zoomLeft === null || zoomRight === null) return chartData;
     
-    const leftIndex = chartData.findIndex(d => d.time === zoomLeft);
-    const rightIndex = chartData.findIndex(d => d.time === zoomRight);
-    
-    if (leftIndex === -1 || rightIndex === -1) return chartData;
-    
-    const start = Math.min(leftIndex, rightIndex);
-    const end = Math.max(leftIndex, rightIndex);
+    const start = Math.min(zoomLeft, zoomRight);
+    const end = Math.max(zoomLeft, zoomRight);
     
     return chartData.slice(start, end + 1);
   };
@@ -108,20 +104,20 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
   const displayData = getZoomedData();
 
   const handleMouseDown = (e: any) => {
-    if (e && e.activeLabel) {
+    if (e && e.activeLabel !== undefined) {
       setRefAreaLeft(e.activeLabel);
       setIsSelecting(true);
     }
   };
 
   const handleMouseMove = (e: any) => {
-    if (isSelecting && e && e.activeLabel) {
+    if (isSelecting && e && e.activeLabel !== undefined) {
       setRefAreaRight(e.activeLabel);
     }
   };
 
   const handleMouseUp = () => {
-    if (refAreaLeft && refAreaRight && refAreaLeft !== refAreaRight) {
+    if (refAreaLeft !== null && refAreaRight !== null && refAreaLeft !== refAreaRight) {
       setZoomLeft(refAreaLeft);
       setZoomRight(refAreaRight);
       setIsZoomed(true);
@@ -154,7 +150,7 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
     <div className={cn("w-full", className)}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <h4 className="text-sm font-medium" style={{ color, margin: 0 }}>
-          {label}
+          {label} <span style={{ fontWeight: 400, opacity: 0.6 }}>({chartData.length} readings)</span>
         </h4>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {isZoomed && (
@@ -167,7 +163,7 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
             </button>
           )}
           <span style={{ fontSize: 10, opacity: 0.6 }}>
-            {isZoomed ? "Zoomed view" : "Click and drag to zoom"}
+            {isZoomed ? `Showing ${displayData.length} of ${chartData.length}` : "Click and drag to zoom"}
           </span>
         </div>
       </div>
@@ -188,10 +184,15 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
         >
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
           <XAxis
-            dataKey="time"
+            dataKey="index"
             tick={{ fontSize: 10 }}
             stroke="rgba(0,0,0,0.5)"
             allowDataOverflow
+            tickFormatter={(value) => {
+              const item = displayData[value];
+              return item?.time || '';
+            }}
+            interval={Math.max(0, Math.floor(displayData.length / 6) - 1)}
           />
           <YAxis tick={{ fontSize: 10 }} stroke="rgba(0,0,0,0.5)" domain={['auto', 'auto']} />
           <Tooltip
@@ -200,11 +201,9 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
               border: "1px solid #ccc",
               borderRadius: "8px",
             }}
-            labelFormatter={(value: string, payload: Array<{ payload?: { fullTime?: string } }>) => {
-              if (payload && payload[0]) {
-                return `Time: ${payload[0].payload?.fullTime || value}`;
-              }
-              return `Time: ${value}`;
+            labelFormatter={(value: number) => {
+              const item = displayData[value];
+              return `Time: ${item?.fullTime || item?.time || value}`;
             }}
           />
           <Line
@@ -212,11 +211,11 @@ export function SensorChart({ sensor, className }: SensorChartProps) {
             dataKey="value"
             stroke={color}
             strokeWidth={2}
-            dot={{ r: 3, fill: color }}
+            dot={displayData.length <= 50 ? { r: 3, fill: color } : false}
             activeDot={{ r: 5, fill: color }}
             animationDuration={300}
           />
-          {refAreaLeft && refAreaRight && (
+          {refAreaLeft !== null && refAreaRight !== null && (
             <ReferenceArea
               x1={refAreaLeft}
               x2={refAreaRight}

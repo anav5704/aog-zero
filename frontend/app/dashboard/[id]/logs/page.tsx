@@ -184,7 +184,7 @@ export default function LogsPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+      <div className="page-header">
         <h1 className="page-title">Flight Logs</h1>
         {!loading && data && sortedLogs.length > 0 && (
           <button

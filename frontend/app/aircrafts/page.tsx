@@ -7,12 +7,13 @@ import { toast } from "sonner";
 type Aircraft = {
   id: number;
   tail_number: string;
+  model?: string;
 };
 
 const sampleAircrafts: Aircraft[] = [
-  { id: 1, tail_number: "N123AB" },
-  { id: 2, tail_number: "N987XY" },
-  { id: 3, tail_number: "N555ZZ" },
+  { id: 1, tail_number: "N123AB", model: "A320" },
+  { id: 2, tail_number: "N987XY", model: "B737" },
+  { id: 3, tail_number: "N555ZZ", model: "A350" },
 ];
 
 export default function CrudFlightPage() {
@@ -65,12 +66,27 @@ export default function CrudFlightPage() {
   }
 
   async function confirmCreate() {
-    if (!formTail.trim()) {
-      toast.error("Please provide a tail number / name");
+    const trimmedTail = formTail.trim();
+    
+    if (!trimmedTail) {
+      toast.error("Please provide a tail number");
       return;
     }
 
-    const payload: any = { tail_number: formTail.trim(), generate_sensors: true };
+    // Validate: max 8 characters
+    if (trimmedTail.length > 8) {
+      toast.error("Tail number must be 8 characters or less");
+      return;
+    }
+
+    // Validate: alphanumeric only (no special characters)
+    const alphanumericRegex = /^[a-zA-Z0-9]+$/;
+    if (!alphanumericRegex.test(trimmedTail)) {
+      toast.error("Tail number must contain only letters and numbers");
+      return;
+    }
+
+    const payload: any = { tail_number: trimmedTail, generate_sensors: true };
 
     let created: Aircraft | null = null;
     try {
@@ -120,12 +136,12 @@ export default function CrudFlightPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
+      <div className="page-header">
         <h1 className="page-title">Aircrafts</h1>
         <button
           className="btn"
           onClick={createAircraft}
-          style={{ marginLeft: "auto", padding: "8px 16px", borderRadius: 6 }}
+          style={{ padding: "8px 16px", borderRadius: 6 }}
         >
           Create Plane
         </button>
@@ -141,7 +157,12 @@ export default function CrudFlightPage() {
             <input
               type="text"
               value={formTail}
-              onChange={(e) => setFormTail(e.target.value)}
+              onChange={(e) => {
+                // Only allow alphanumeric characters
+                const value = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
+                setFormTail(value);
+              }}
+              maxLength={8}
               placeholder="e.g. N123AB"
               style={{
                 width: "100%",
@@ -152,6 +173,9 @@ export default function CrudFlightPage() {
                 fontSize: 14,
               }}
             />
+            <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>
+              Max 8 characters, letters and numbers only
+            </div>
           </div>
           <p style={{ fontSize: 12, opacity: 0.6, margin: "0 0 16px 0" }}>
             Sensors are generated randomly on the backend.
@@ -209,6 +233,7 @@ export default function CrudFlightPage() {
               <thead>
                 <tr style={{ backgroundColor: "rgba(0,0,0,0.02)" }}>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Tail Number</th>
+                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Model</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Actions</th>
                 </tr>
               </thead>
@@ -222,6 +247,7 @@ export default function CrudFlightPage() {
                     }}
                   >
                     <td style={{ padding: "12px 16px" }}>{a.tail_number}</td>
+                    <td style={{ padding: "12px 16px" }}>{a.model || "—"}</td>
                     <td style={{ padding: "12px 16px" }}>
                       <button
                         className="btn outline"

@@ -12,6 +12,12 @@ export default function CreateLogPage() {
   // Initialize date with current datetime
   const now = new Date();
   const defaultDateTime = now.toISOString().slice(0, 16);
+  
+  // Calculate min/max dates for validation
+  const maxDate = now.toISOString().slice(0, 16);
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+  const minDate = oneYearAgo.toISOString().slice(0, 16);
 
   const [flightHours, setFlightHours] = useState("");
   const [dateLogged, setDateLogged] = useState(defaultDateTime);
@@ -34,8 +40,46 @@ export default function CreateLogPage() {
       return;
     }
 
+    const parsedHours = parseFloat(flightHours);
+
+    // Validate: max 4 digits before decimal
+    if (parsedHours >= 10000) {
+      setError("Flight hours cannot exceed 9999");
+      setLoading(false);
+      return;
+    }
+
+    if (parsedHours < 0) {
+      setError("Flight hours cannot be negative");
+      setLoading(false);
+      return;
+    }
+
+    // Round to 3 decimal places
+    const roundedHours = Math.round(parsedHours * 1000) / 1000;
+
+    // Validate date
+    if (dateLogged) {
+      const logDate = new Date(dateLogged);
+      const now = new Date();
+      const oneYearAgo = new Date();
+      oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+      if (logDate > now) {
+        setError("Date cannot be in the future");
+        setLoading(false);
+        return;
+      }
+
+      if (logDate < oneYearAgo) {
+        setError("Date must be within the last year");
+        setLoading(false);
+        return;
+      }
+    }
+
     const payload: { flight_hours: number; date_logged?: string } = {
-      flight_hours: parseFloat(flightHours),
+      flight_hours: roundedHours,
     };
 
     if (dateLogged) {
@@ -80,7 +124,9 @@ export default function CreateLogPage() {
 
   return (
     <div>
-      <h1 className="page-title" style={{ marginBottom: 4 }}>Add Flight Log</h1>
+      <div className="page-header">
+        <h1 className="page-title">Add Flight Log</h1>
+      </div>
       <p style={{ margin: 0, marginBottom: 24, opacity: 0.7 }}>
         Aircraft ID: {aircraftId}
       </p>
@@ -108,10 +154,17 @@ export default function CreateLogPage() {
             <input
               id="flightHours"
               type="number"
-              step="0.1"
+              step="0.001"
               min="0"
+              max="9999.999"
               value={flightHours}
-              onChange={(e) => setFlightHours(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                // Allow empty, or valid numbers up to 4 digits with up to 3 decimals
+                if (value === '' || /^\d{0,4}(\.\d{0,3})?$/.test(value)) {
+                  setFlightHours(value);
+                }
+              }}
               placeholder="e.g. 5.5"
               required
               style={{
@@ -124,7 +177,7 @@ export default function CreateLogPage() {
               }}
             />
             <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Enter the number of flight hours for this log entry
+              Max 4 digits, up to 3 decimal places (e.g. 1234.567)
             </p>
           </div>
 
@@ -145,6 +198,8 @@ export default function CreateLogPage() {
               type="datetime-local"
               value={dateLogged}
               onChange={(e) => setDateLogged(e.target.value)}
+              min={minDate}
+              max={maxDate}
               style={{
                 width: "100%",
                 maxWidth: 300,
@@ -155,7 +210,7 @@ export default function CreateLogPage() {
               }}
             />
             <p style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
-              Leave blank to use current date and time
+              Must be within the last year and not in the future
             </p>
           </div>
 
