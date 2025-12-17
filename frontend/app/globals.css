@@ -204,17 +204,17 @@ nav.navbar {
   font-weight: 700;
   font-size: 13px;
   text-decoration: none;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.2);
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .btn:hover {
-  transform: translateY(-2px);
-  background: transparent;
-  color: var(--text);
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
 
 .btn.outline {
@@ -223,9 +223,9 @@ nav.navbar {
 }
 
 .btn.outline:hover {
-  transform: translateY(-2px);
-  background: transparent;
-  color: var(--text);
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
 
 .summary-chart {

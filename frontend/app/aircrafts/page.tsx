@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -19,6 +19,7 @@ export default function CrudFlightPage() {
   const router = useRouter();
   const [aircrafts, setAircrafts] = useState<Aircraft[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Create form states
   const [showCreateDropdown, setShowCreateDropdown] = useState(false);
@@ -108,6 +109,15 @@ export default function CrudFlightPage() {
     router.push(`/dashboard/${aircraftId}/logs/create`);
   }
 
+  // Filter aircrafts by search query
+  const filteredAircrafts = useMemo(() => {
+    if (!searchQuery.trim()) return aircrafts;
+    const query = searchQuery.toLowerCase();
+    return aircrafts.filter((a) => 
+      a.tail_number?.toLowerCase().includes(query)
+    );
+  }, [aircrafts, searchQuery]);
+
   return (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16 }}>
@@ -168,6 +178,21 @@ export default function CrudFlightPage() {
       <section style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <div style={{ fontSize: 14, opacity: 0.8 }}>Aircraft List</div>
+          <div style={{ marginLeft: "auto" }}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by tail number..."
+              style={{
+                padding: "8px 12px",
+                borderRadius: 6,
+                border: "1px solid rgba(0,0,0,0.1)",
+                fontSize: 13,
+                width: 200,
+              }}
+            />
+          </div>
         </div>
       </section>
 
@@ -175,21 +200,20 @@ export default function CrudFlightPage() {
         <div className="card">Loading aircrafts…</div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          {aircrafts.length === 0 ? (
+          {filteredAircrafts.length === 0 ? (
             <div style={{ padding: 24, textAlign: "center", opacity: 0.7 }}>
-              No aircrafts found.
+              {searchQuery ? "No aircrafts match your search." : "No aircrafts found."}
             </div>
           ) : (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ backgroundColor: "rgba(0,0,0,0.02)" }}>
-                  <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>ID</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Tail Number</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", fontWeight: 700 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {aircrafts.map((a, index) => (
+                {filteredAircrafts.map((a, index) => (
                   <tr
                     key={a.id}
                     style={{
@@ -197,7 +221,6 @@ export default function CrudFlightPage() {
                       borderBottom: "1px solid rgba(0,0,0,0.05)",
                     }}
                   >
-                    <td style={{ padding: "12px 16px", fontFamily: "monospace" }}>{a.id}</td>
                     <td style={{ padding: "12px 16px" }}>{a.tail_number}</td>
                     <td style={{ padding: "12px 16px" }}>
                       <button

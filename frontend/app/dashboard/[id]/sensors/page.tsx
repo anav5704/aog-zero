@@ -277,15 +277,65 @@ export default function SensorsPage() {
           return;
         }
 
+        // Collect all existing timestamps from main data and imported data to check for conflicts
+        const existingTimestamps = new Set<string>();
+        
+        // From main data
+        if (data) {
+          data.apus.forEach((apu) => {
+            apu.sensors.forEach((sensor) => {
+              sensor.readings.forEach((reading) => {
+                existingTimestamps.add(`${sensor.type}-${reading.timestamp}`);
+              });
+            });
+          });
+        }
+        
+        // From already imported data
+        importedData.forEach((apu) => {
+          apu.sensors.forEach((sensor) => {
+            sensor.readings.forEach((reading) => {
+              existingTimestamps.add(`${sensor.type}-${reading.timestamp}`);
+            });
+          });
+        });
+
+        // Filter out conflicting readings and count
+        let conflictCount = 0;
+        let addedCount = 0;
+        
+        const filteredSensors = sensorsWithData.map((sensor) => {
+          const nonConflictingReadings = sensor.readings.filter((reading) => {
+            const key = `${sensor.type}-${reading.timestamp}`;
+            if (existingTimestamps.has(key)) {
+              conflictCount++;
+              return false;
+            }
+            addedCount++;
+            return true;
+          });
+          return { ...sensor, readings: nonConflictingReadings };
+        }).filter((s) => s.readings.length > 0);
+
+        if (filteredSensors.length === 0) {
+          toast.error(`All ${conflictCount} readings conflict with existing data`);
+          return;
+        }
+
         // Create APU data for imported sensors
         const newApuData: ApuData = {
           id: Date.now(),
           serial_number: `Imported Dataset`,
-          sensors: sensorsWithData,
+          sensors: filteredSensors,
         };
 
         setImportedData((prev) => [...prev, newApuData]);
-        toast.success(`Imported ${importedCount} readings for ${sensorsWithData.length} sensor type(s)`);
+        
+        if (conflictCount > 0) {
+          toast.success(`Imported ${addedCount} readings (${conflictCount} duplicates skipped)`);
+        } else {
+          toast.success(`Imported ${addedCount} readings for ${filteredSensors.length} sensor type(s)`);
+        }
       } catch (err) {
         toast.error("Failed to parse CSV file");
         console.error(err);
