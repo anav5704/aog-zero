@@ -194,6 +194,47 @@ def create_company(session, name="Honeywell Airlines"):
     return company
 
 
+def create_random_logs(session, aircraft_id: int, num_logs: int = None):
+    """
+    Create random flight logs for an aircraft.
+    
+    Args:
+        session: Database session
+        aircraft_id: Aircraft ID
+        num_logs: Number of logs to create (None for random 2-10)
+    
+    Returns:
+        List of created logs
+    """
+    if num_logs is None:
+        num_logs = random.randint(2, 10)
+    
+    logs = []
+    base_time = datetime.now()
+    cumulative_hours = 0
+    
+    for i in range(num_logs):
+        # Random flight hours between 1.5 and 12 hours per flight
+        flight_hours = round(random.uniform(1.5, 12.0), 2)
+        cumulative_hours += flight_hours
+        
+        # Logs go back in time, spaced 1-5 days apart
+        days_ago = random.randint(1, 5) * (i + 1)
+        hours_offset = random.randint(0, 23)
+        log_time = base_time - timedelta(days=days_ago, hours=hours_offset)
+        
+        log = AircraftLog(
+            aircraft_id=aircraft_id,
+            flight_hours=round(cumulative_hours, 2),
+            date_logged=log_time
+        )
+        session.add(log)
+        logs.append(log)
+    
+    session.commit()
+    return logs
+
+
 def create_aircraft_with_sensors(
     session, 
     company_id, 
@@ -204,7 +245,7 @@ def create_aircraft_with_sensors(
     seed=None
 ):
     """
-    Create an aircraft with APU part, sensors, and synthetic readings.
+    Create an aircraft with APU part, sensors, synthetic readings, and multiple flight logs.
     
     Args:
         session: Database session
@@ -275,17 +316,11 @@ def create_aircraft_with_sensors(
     session.bulk_insert_mappings(SensorReading, all_readings)
     session.commit()
     
-    # Create a flight log
-    log = AircraftLog(
-        aircraft_id=aircraft.id,
-        flight_hours=random.uniform(100, 5000),
-        date_logged=datetime.now() - timedelta(hours=random.randint(1, 48))
-    )
-    session.add(log)
-    session.commit()
+    # Create random flight logs (2-10 logs per aircraft)
+    logs = create_random_logs(session, aircraft.id)
     
     expected_health = 100 - degradation_percent
-    print(f"  [OK] {ac_number} ({model}): {degradation_percent}% degraded, ~{expected_health}% health, {len(all_readings)} readings")
+    print(f"  [OK] {ac_number} ({model}): {degradation_percent}% degraded, ~{expected_health}% health, {len(all_readings)} readings, {len(logs)} logs")
     
     return aircraft
 
@@ -335,7 +370,7 @@ def seed_database(num_readings=1000, quick=False):
         
         # Create aircraft with sensors and readings
         print(f"\n[STEP] Creating {len(aircraft_configs)} aircraft with sensor data...")
-        print(f"       ({num_readings} readings per sensor, 6 sensors per aircraft)")
+        print(f"       ({num_readings} readings per sensor, 6 sensors per aircraft, 2-10 logs each)")
         
         for i, config in enumerate(aircraft_configs):
             create_aircraft_with_sensors(
@@ -350,6 +385,7 @@ def seed_database(num_readings=1000, quick=False):
         
         elapsed = time.time() - start_time
         total_readings = len(aircraft_configs) * num_readings * 6
+        total_logs = session.query(AircraftLog).count()
         
         print(f"\n{'='*80}")
         print("SEEDING COMPLETE!")
@@ -357,6 +393,7 @@ def seed_database(num_readings=1000, quick=False):
         print(f"  Company:          {company.company_name}")
         print(f"  Aircraft:         {len(aircraft_configs)}")
         print(f"  Total Readings:   {total_readings:,}")
+        print(f"  Total Logs:       {total_logs}")
         print(f"  Time Elapsed:     {elapsed:.2f} seconds")
         print(f"\n  Expected Health Scores:")
         for config in aircraft_configs:

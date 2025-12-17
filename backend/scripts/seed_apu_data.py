@@ -4,6 +4,7 @@ Generates sensor readings at a specific degradation point.
 """
 import sys
 import os
+import random
 from pathlib import Path
 from datetime import datetime, timedelta
 import time
@@ -11,15 +12,17 @@ import time
 import numpy as np
 
 # Add backend to path
-sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from config import Config
 from models.database import (
     Aircraft,
     AircraftPart,
+    AircraftLog,
     PartSensor,
     SensorReading,
     SensorType,
+    Company,
     get_session,
     init_db,
 )
@@ -52,8 +55,7 @@ def generate_apu_sensor_data_at_degradation(
     time_sec = t * dt
     
     # Life fraction with small progression during the sample window
-    # This simulates readings over a short time period at roughly the same degradation level
-    life_frac = base_life_frac + (t / (samples * 1000))  # Very small progression
+    life_frac = base_life_frac + (t / (samples * 1000))
     life_frac = np.clip(life_frac, 0, 1)
     
     # Randomized failure thresholds
@@ -150,9 +152,50 @@ def generate_apu_sensor_data_at_degradation(
     }
 
 
+def create_random_logs(session, aircraft_id: int, num_logs: int = None):
+    """
+    Create random flight logs for an aircraft.
+    
+    Args:
+        session: Database session
+        aircraft_id: Aircraft ID
+        num_logs: Number of logs to create (None for random 2-10)
+    
+    Returns list of created log IDs
+    """
+    if num_logs is None:
+        num_logs = random.randint(2, 10)
+    
+    logs = []
+    base_time = datetime.now()
+    cumulative_hours = 0
+    
+    for i in range(num_logs):
+        # Random flight hours between 1.5 and 12 hours
+        flight_hours = round(random.uniform(1.5, 12.0), 2)
+        cumulative_hours += flight_hours
+        
+        # Logs go back in time, spaced 1-7 days apart
+        days_ago = random.randint(1, 7) * (i + 1)
+        hours_offset = random.randint(0, 23)
+        log_time = base_time - timedelta(days=days_ago, hours=hours_offset)
+        
+        log = AircraftLog(
+            aircraft_id=aircraft_id,
+            flight_hours=round(cumulative_hours, 2),
+            date_logged=log_time
+        )
+        session.add(log)
+        logs.append(log)
+    
+    session.commit()
+    return logs
+
+
 def seed_aircraft_with_degradation(session, ac_number, model, degradation_percent, seed):
     """
     Seed a single aircraft with sensor data at a specific degradation level.
+    Also creates random flight logs (2-10).
     """
     NUM_SAMPLES = 1000  # Enough for feature extraction (need 50 minimum)
     
@@ -177,6 +220,9 @@ def seed_aircraft_with_degradation(session, ac_number, model, degradation_percen
     
     if aircraft:
         print(f"  [OK] Aircraft {ac_number} exists (ID: {aircraft.id}), cleaning up...")
+        # Clean up existing logs
+        session.query(AircraftLog).filter(AircraftLog.aircraft_id == aircraft.id).delete()
+        # Clean up existing parts and sensors
         parts = session.query(AircraftPart).filter(AircraftPart.ac_id == aircraft.id).all()
         for part in parts:
             sensors = session.query(PartSensor).filter(PartSensor.part_id == part.id).all()
@@ -188,10 +234,9 @@ def seed_aircraft_with_degradation(session, ac_number, model, degradation_percen
         session.query(AircraftPart).filter(AircraftPart.ac_id == aircraft.id).delete()
         session.commit()
     else:
-        from models.database import Company
         company = session.query(Company).first()
         if not company:
-            company = Company(company_name="Default Airline")
+            company = Company(company_name="Honeywell Airlines")
             session.add(company)
             session.commit()
             session.refresh(company)
@@ -242,23 +287,28 @@ def seed_aircraft_with_degradation(session, ac_number, model, degradation_percen
                 'timestamp': timestamps[idx]
             })
     
-    # Bulk insert
+    # Bulk insert sensor readings
     session.bulk_insert_mappings(SensorReading, all_readings)
     session.commit()
     
-    print(f"  [OK] {ac_number}: {degradation_percent}% degradation, {len(all_readings)} readings")
+    # Create random flight logs (2-10)
+    num_logs = random.randint(2, 10)
+    logs = create_random_logs(session, aircraft.id, num_logs)
+    
+    print(f"  [OK] {ac_number}: {degradation_percent}% degradation, {len(all_readings)} readings, {len(logs)} logs")
     return aircraft
 
 
 def seed_apu_data():
     """
     Seed the database with multiple aircraft at different degradation levels.
+    Each aircraft gets 2-10 random flight logs.
     """
     engine = init_db(Config.DATABASE_URL)
     session = get_session(engine)
     
     # Define aircraft with different degradation levels
-    # This gives a range of health scores!
+    # Higher degradation = lower health = lower RUL prediction
     aircraft_configs = [
         {"ac_number": "N12345", "model": "Boeing 737-800", "degradation": 10, "seed": 42},   # ~90% health
         {"ac_number": "N23456", "model": "Boeing 737-800", "degradation": 25, "seed": 43},   # ~75% health
@@ -269,34 +319,42 @@ def seed_apu_data():
     ]
     
     try:
-        print("="*80)
+        print("=" * 80)
         print("SEEDING DATABASE WITH AIRCRAFT AT DIFFERENT HEALTH LEVELS")
-        print("="*80)
+        print("=" * 80)
         
         start_time = time.time()
+        total_logs = 0
         
         for config in aircraft_configs:
             print(f"\n[AIRCRAFT] {config['ac_number']} ({config['model']}) - {100-config['degradation']}% expected health")
-            seed_aircraft_with_degradation(
+            aircraft = seed_aircraft_with_degradation(
                 session,
                 ac_number=config["ac_number"],
                 model=config["model"],
                 degradation_percent=config["degradation"],
                 seed=config["seed"]
             )
+            # Count logs for this aircraft
+            log_count = session.query(AircraftLog).filter(
+                AircraftLog.aircraft_id == aircraft.id
+            ).count()
+            total_logs += log_count
         
         elapsed = time.time() - start_time
         
-        print(f"\n{'='*80}")
+        print(f"\n{'=' * 80}")
         print("SEEDING COMPLETE!")
-        print(f"{'='*80}")
+        print(f"{'=' * 80}")
         print(f"  Total Aircraft: {len(aircraft_configs)}")
+        print(f"  Total Logs:     {total_logs}")
         print(f"  Time Elapsed:   {elapsed:.2f} seconds")
-        print(f"\n  Expected Health Scores:")
+        print(f"\n  Expected Health Scores (100 - degradation%):")
         for config in aircraft_configs:
             expected = 100 - config['degradation']
-            print(f"    {config['ac_number']}: ~{expected}% health")
-        print(f"{'='*80}")
+            status = "🟢" if expected >= 70 else "🟡" if expected >= 40 else "🔴"
+            print(f"    {status} {config['ac_number']}: ~{expected}% health")
+        print(f"{'=' * 80}")
         
     except Exception as e:
         session.rollback()
