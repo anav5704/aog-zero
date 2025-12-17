@@ -86,7 +86,16 @@ export default function CrudFlightPage() {
       return;
     }
 
-    const payload: any = { tail_number: trimmedTail, generate_sensors: true };
+    // Randomly assign a model from available aircraft models
+    const availableModels = [
+      "Boeing 737-800",
+      "Boeing 787-9",
+      "Airbus A320",
+      "Airbus A350"
+    ];
+    const randomModel = availableModels[Math.floor(Math.random() * availableModels.length)];
+
+    const payload: any = { tail_number: trimmedTail, model: randomModel, generate_sensors: true };
 
     let created: Aircraft | null = null;
     try {

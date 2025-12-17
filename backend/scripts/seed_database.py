@@ -34,7 +34,7 @@ from models.database import (
 # ============================================================================
 
 def generate_apu_sensor_data(
-    samples=100, 
+    samples=1000, 
     degradation_percent=50,
     dt=1.0, 
     seed=None
@@ -200,7 +200,7 @@ def create_aircraft_with_sensors(
     ac_number, 
     model, 
     degradation_percent,
-    num_readings=100,
+    num_readings=1000,
     seed=None
 ):
     """
@@ -290,7 +290,7 @@ def create_aircraft_with_sensors(
     return aircraft
 
 
-def seed_database(num_readings=100, quick=False):
+def seed_database(num_readings=1000, quick=False):
     """
     Main seeding function.
     
@@ -377,7 +377,7 @@ def seed_database(num_readings=100, quick=False):
 def main():
     parser = argparse.ArgumentParser(description="Seed the database with aircraft and sensor data")
     parser.add_argument("--quick", action="store_true", help="Quick mode: fewer aircraft")
-    parser.add_argument("--readings", type=int, default=100, help="Number of readings per sensor (default: 100)")
+    parser.add_argument("--readings", type=int, default=1000, help="Number of readings per sensor (default: 1000)")
     parser.add_argument("--yes", "-y", action="store_true", help="Skip confirmation prompt")
     
     args = parser.parse_args()
