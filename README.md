@@ -6,16 +6,16 @@ A real-time Aircraft on Ground (AOG) prevention system that monitors Auxiliary P
 
 ### Fleet Page
 
-![Fleet Page](./github/docs/fleet-page.png)
+![Fleet Page](./.github/docs/fleet-page.png)
 
 
 ### Sensor Data Page
 
-![Snesor Data Page](./github/docs/sensor-data-page.png)
+![Snesor Data Page](./.github/docs/sensor-data-page.png)
 
 ### Aircrafts Page
 
-![Aircrafts page](./github/docs/aircrafts-page.png)
+![Aircrafts page](./.github/docs/aircrafts-page.png)
 
 ## Overview
 
