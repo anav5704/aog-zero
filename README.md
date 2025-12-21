@@ -2,6 +2,21 @@
 
 A real-time Aircraft on Ground (AOG) prevention system that monitors Auxiliary Power Unit (APU) health across your fleet. Built with Next.js, FastAPI, and Firebase Authentication.
 
+## Preview
+
+### Fleet Page
+
+![Fleet Page](./github/docs/fleet-page.png)
+
+
+### Sensor Data Page
+
+![Snesor Data Page](./github/docs/sensor-data-page.png)
+
+### Aircrafts Page
+
+![Aircrafts page](./github/docs/aircrafts-page.png)
+
 ## Overview
 
 AOG Zero helps airlines prevent unplanned aircraft groundings by:
@@ -77,12 +92,6 @@ source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
-
-# Configure environment variables
-# Create .env file with:
-DATABASE_URL=postgresql://user:password@localhost:5432/aog_zero
-FIREBASE_API_KEY=your_firebase_api_key
-FIREBASE_PROJECT_ID=your_firebase_project_id
 
 # Initialize database
 python scripts/reset_database.py --yes
@@ -218,4 +227,3 @@ Yash
 Shivam 
 Rohan
 Danvil
-
